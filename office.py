@@ -115,7 +115,9 @@ def main():
     serve.add_argument("--sales-port", type=int, default=8761)
     serve.add_argument("--procurement-port", type=int, default=8762)
     serve.add_argument("--workers", type=int, default=2)
-    serve.add_argument("--model", help="model ID served by a local OpenAI-compatible server")
+    models = serve.add_mutually_exclusive_group()
+    models.add_argument("--model", help="model ID served by a local OpenAI-compatible server")
+    models.add_argument("--resident-model", type=Path, help="local pinned Qwen3-8B-NVFP4 weights for native KV branches")
     serve.add_argument("--base-url", default="http://127.0.0.1:8000/v1")
     serve.add_argument("--qwen-no-thinking", action="store_true", help="use the Qwen3 non-thinking chat template")
     for op in ("say", "ask"):
@@ -145,18 +147,28 @@ def main():
     if args.op == "serve":
         if args.qwen_no_thinking and not args.model:
             root.error("--qwen-no-thinking requires a served Qwen model")
-        engine = LocalChat(args.base_url, args.model, qwen_no_thinking=args.qwen_no_thinking) if args.model else Extractive()
-        central = Central(args.data / "office-v1.sqlite", engine, workers=args.workers)
+        if args.resident_model:
+            from office_resident import NativeQwen, ResidentOffice
+            engine = ResidentOffice(lambda: NativeQwen(args.resident_model))
+        elif args.model:
+            engine = LocalChat(args.base_url, args.model, qwen_no_thinking=args.qwen_no_thinking)
+        else:
+            engine = Extractive()
         try:
-            with desks(central, args.sales_port, args.procurement_port) as ports:
-                print(json.dumps({"ready": ports, "engine": engine.name}), flush=True)
-                try:
-                    while True:
-                        threading.Event().wait(1)
-                except KeyboardInterrupt:
-                    pass
+            central = Central(args.data / "office-v1.sqlite", engine, workers=args.workers)
+            try:
+                with desks(central, args.sales_port, args.procurement_port) as ports:
+                    print(json.dumps({"ready": ports, "engine": engine.name}), flush=True)
+                    try:
+                        while True:
+                            threading.Event().wait(1)
+                    except KeyboardInterrupt:
+                        pass
+            finally:
+                central.stop()
         finally:
-            central.stop()
+            if args.resident_model:
+                engine.close()
         return 0
 
     body = None

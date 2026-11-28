@@ -16,6 +16,14 @@ class Obsolete(Exception):
     pass
 
 
+class RevisionSignal(threading.Event):
+    reason = None
+
+    def revoke(self, reason):
+        self.reason = reason
+        self.set()
+
+
 def encode(obj):
     return json.dumps(obj, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
@@ -114,6 +122,7 @@ class Central:
         self.cv = threading.Condition()
         self.stopping = False
         self.engine = engine
+        self.native_claims = {}
         self.db = sqlite3.connect(path, timeout=0.4, check_same_thread=False)
         self.db.row_factory = sqlite3.Row
         try:
@@ -145,6 +154,8 @@ class Central:
     def stop(self):
         with self.cv:
             self.stopping = True
+            for _, revoked in self.native_claims.values():
+                revoked.revoke("stop")
             self.cv.notify_all()
         for thread in self.workers:
             thread.join()
@@ -198,6 +209,16 @@ class Central:
                     reply = {"task": task, "closed": True}
                 self.db.execute("INSERT INTO commands VALUES(?,?,?,?)",
                                 (actor, data["id"], body, encode(reply)))
+            # The transaction is committed. Only the at-most-workers live claims
+            # need readback. Failed writes and replayed command IDs never signal.
+            if self.native_claims and data["op"] in {"say", "close"}:
+                ids = tuple(self.native_claims)
+                placeholders = ",".join("?" for _ in ids)
+                changed = self.db.execute(f"SELECT id,state,version FROM tasks WHERE id IN ({placeholders})", ids)
+                for task_id, state, version in changed:
+                    claimed, revoked = self.native_claims[task_id]
+                    if state != "running" or version != claimed:
+                        revoked.revoke("close" if state == "closed" else "revision")
             self.cv.notify_all()
             return reply
 
@@ -263,7 +284,12 @@ class Central:
                         cur = self.db.execute("INSERT INTO attempts(task,version,state,evidence) "
                                               "VALUES(?,?,'running',?)",
                                               (task["id"], task["version"], encode(sources)))
-                        return dict(task, attempt=cur.lastrowid, topics=topics, facts=facts, evidence=sources)
+                        run = dict(task, attempt=cur.lastrowid, topics=topics, facts=facts, evidence=sources)
+                        if getattr(self.engine, "uses_commit_signal", False):
+                            revoked = RevisionSignal()
+                            self.native_claims[task["id"]] = (task["version"], revoked)
+                            run["_revoked"] = revoked
+                        return run
                 self.cv.wait()
             return None
 
@@ -278,12 +304,15 @@ class Central:
                              encode([f["id"] for f in facts])))
 
     def _current(self, run):
+        if "_revoked" in run:
+            return not run["_revoked"].is_set()
         with self.cv:
             row = self.db.execute("SELECT state,version FROM tasks WHERE id=?", (run["id"],)).fetchone()
             return not self.stopping and row["state"] == "running" and row["version"] == run["version"]
 
     def _finish(self, run, answer, error):
         with self.cv:
+            self.native_claims.pop(run["id"], None)
             with self.db:
                 row = self.db.execute("SELECT state,version FROM tasks WHERE id=?", (run["id"],)).fetchone()
                 if row["state"] == "closed":

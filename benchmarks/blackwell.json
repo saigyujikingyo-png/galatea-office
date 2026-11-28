@@ -1,0 +1,173 @@
+{
+  "experiment": "synthetic two-desk orders",
+  "model": "nvidia/Qwen3-8B-NVFP4",
+  "model_revision": "ccd10a893cbca613259517c3efe08e151ddf2b8e",
+  "engine": "vLLM 0.18.0",
+  "accelerator": "NVIDIA RTX PRO 4000 Blackwell (SM120)",
+  "tensor_parallel_size": 1,
+  "max_model_len": 2048,
+  "max_num_seqs": 4,
+  "temperature": 0,
+  "thinking": false,
+  "pairs": [
+    {
+      "repetition": 1,
+      "affected": 0,
+      "initial_prompts_match": true,
+      "first_arm": "request_snapshot",
+      "request_snapshot": {
+        "tasks": 2,
+        "latest": 2,
+        "stale": 0,
+        "recomputed": 0,
+        "unaffected_recomputed": 0
+      },
+      "central_updates": {
+        "tasks": 2,
+        "latest": 2,
+        "stale": 0,
+        "recomputed": 0,
+        "unaffected_recomputed": 0
+      }
+    },
+    {
+      "repetition": 1,
+      "affected": 1,
+      "initial_prompts_match": true,
+      "first_arm": "request_snapshot",
+      "request_snapshot": {
+        "tasks": 2,
+        "latest": 1,
+        "stale": 1,
+        "recomputed": 0,
+        "unaffected_recomputed": 0
+      },
+      "central_updates": {
+        "tasks": 2,
+        "latest": 2,
+        "stale": 0,
+        "recomputed": 1,
+        "unaffected_recomputed": 0
+      }
+    },
+    {
+      "repetition": 1,
+      "affected": 2,
+      "initial_prompts_match": true,
+      "first_arm": "request_snapshot",
+      "request_snapshot": {
+        "tasks": 2,
+        "latest": 0,
+        "stale": 2,
+        "recomputed": 0,
+        "unaffected_recomputed": 0
+      },
+      "central_updates": {
+        "tasks": 2,
+        "latest": 2,
+        "stale": 0,
+        "recomputed": 2,
+        "unaffected_recomputed": 0
+      }
+    },
+    {
+      "repetition": 2,
+      "affected": 0,
+      "initial_prompts_match": true,
+      "first_arm": "central_updates",
+      "central_updates": {
+        "tasks": 2,
+        "latest": 2,
+        "stale": 0,
+        "recomputed": 0,
+        "unaffected_recomputed": 0
+      },
+      "request_snapshot": {
+        "tasks": 2,
+        "latest": 2,
+        "stale": 0,
+        "recomputed": 0,
+        "unaffected_recomputed": 0
+      }
+    },
+    {
+      "repetition": 2,
+      "affected": 1,
+      "initial_prompts_match": true,
+      "first_arm": "central_updates",
+      "central_updates": {
+        "tasks": 2,
+        "latest": 2,
+        "stale": 0,
+        "recomputed": 1,
+        "unaffected_recomputed": 0
+      },
+      "request_snapshot": {
+        "tasks": 2,
+        "latest": 1,
+        "stale": 1,
+        "recomputed": 0,
+        "unaffected_recomputed": 0
+      }
+    },
+    {
+      "repetition": 2,
+      "affected": 2,
+      "initial_prompts_match": true,
+      "first_arm": "central_updates",
+      "central_updates": {
+        "tasks": 2,
+        "latest": 2,
+        "stale": 0,
+        "recomputed": 2,
+        "unaffected_recomputed": 0
+      },
+      "request_snapshot": {
+        "tasks": 2,
+        "latest": 0,
+        "stale": 2,
+        "recomputed": 0,
+        "unaffected_recomputed": 0
+      }
+    }
+  ],
+  "cache": [
+    {
+      "repetition": 1,
+      "position_after_prime": 1,
+      "condition": "same_order",
+      "prompt": 526,
+      "common_prefix": 450,
+      "cached": 448
+    },
+    {
+      "repetition": 1,
+      "position_after_prime": 2,
+      "condition": "different_order",
+      "prompt": 526,
+      "common_prefix": 70,
+      "cached": 64
+    },
+    {
+      "repetition": 2,
+      "position_after_prime": 1,
+      "condition": "different_order",
+      "prompt": 526,
+      "common_prefix": 70,
+      "cached": 64
+    },
+    {
+      "repetition": 2,
+      "position_after_prime": 2,
+      "condition": "same_order",
+      "prompt": 526,
+      "common_prefix": 450,
+      "cached": 448
+    }
+  ],
+  "kernel_probe": {
+    "requests": 1,
+    "named_nvfp4_gemm_events": 576,
+    "gpu_kernel_events_with_duration": 2348
+  }
+}

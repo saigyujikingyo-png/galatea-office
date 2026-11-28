@@ -1,0 +1,65 @@
+{
+  "repo": "nvidia/Qwen3-8B-NVFP4",
+  "revision": "ccd10a893cbca613259517c3efe08e151ddf2b8e",
+  "vllm_image": "vllm/vllm-openai@sha256:96c7e88811a07030f27bc44cd71b9007258a15f130cfec2bb4ab057512238b05",
+  "vllm_tag": "v0.18.0",
+  "platform": "linux/amd64",
+  "files": {
+    "README.md": {
+      "bytes": 4939,
+      "git_blob_sha1": "8f18ecffc5d29a3451ac5b267830f2e09d369584"
+    },
+    "added_tokens.json": {
+      "bytes": 707,
+      "git_blob_sha1": "b54f9135e44c1e81047e8d05cb027af8bc039eed"
+    },
+    "chat_template.jinja": {
+      "bytes": 4168,
+      "git_blob_sha1": "01be9b307daa2d425f7c168c9fb145a286e0afb4"
+    },
+    "config.json": {
+      "bytes": 2679,
+      "git_blob_sha1": "c64865cf72cff7fc7e81e7b7da24c312bce68d64"
+    },
+    "generation_config.json": {
+      "bytes": 214,
+      "git_blob_sha1": "8bee77cd88686bbc41a923369862d4969c596c7e"
+    },
+    "hf_quant_config.json": {
+      "bytes": 268,
+      "git_blob_sha1": "a8e61c3980473f7819a7569530854a6a965a7a3d"
+    },
+    "merges.txt": {
+      "bytes": 1671853,
+      "git_blob_sha1": "31349551d90c7606f325fe0f11bbb8bd5fa0d7c7"
+    },
+    "model-00001-of-00002.safetensors": {
+      "bytes": 4987209424,
+      "sha256": "6c13ef7322f4e5460858782e32da7e34b6c6fa8148cbeb70abcd2b44455d43f0"
+    },
+    "model-00002-of-00002.safetensors": {
+      "bytes": 1409856960,
+      "sha256": "cf084e6b0e9f4bed9d15b6a454c34c0a1e8c4b74668db62b4063defc5a601c96"
+    },
+    "model.safetensors.index.json": {
+      "bytes": 105079,
+      "git_blob_sha1": "3f166c0c39c07ab2f2dfea62f3b98de3549fbf8a"
+    },
+    "special_tokens_map.json": {
+      "bytes": 388,
+      "git_blob_sha1": "9d0327fbaf1691eebf8ed3120327fc40f5774a55"
+    },
+    "tokenizer.json": {
+      "bytes": 11422654,
+      "sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+    },
+    "tokenizer_config.json": {
+      "bytes": 5407,
+      "git_blob_sha1": "eb89444dcfb54dacaadc35b8735b57b677b8662a"
+    },
+    "vocab.json": {
+      "bytes": 2776833,
+      "git_blob_sha1": "4783fe10ac3adce15ac8f358ef5462739852c569"
+    }
+  }
+}

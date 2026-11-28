@@ -66,7 +66,7 @@ def check_answer(mail_item, day, units, banned):
             and all(item not in text for item in banned))
 
 
-def run(directory, base, model, qwen_no_thinking):
+def run(directory, base, model, qwen_no_thinking, backend_factory=None):
     directory.mkdir(parents=True, exist_ok=True)
     db = directory / "demo.sqlite"
     if db.exists() or (directory / "verdict.json").exists():
@@ -87,7 +87,10 @@ def run(directory, base, model, qwen_no_thinking):
             observe(job, text)
             return text
 
-    engine = (LocalChat(base, model, 70, qwen_no_thinking, observe) if model else DemoReference())
+    if backend_factory:
+        engine = backend_factory(observe)
+    else:
+        engine = LocalChat(base, model, 70, qwen_no_thinking, observe) if model else DemoReference()
     checks = {}
     with service(db, engine) as (sales, buyer):
         job = task(sales)

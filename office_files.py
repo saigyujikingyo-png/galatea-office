@@ -102,7 +102,7 @@ class Files:
             for person in people:
                 self.db.execute("INSERT INTO persons VALUES(?)", (ident(person),))
                 tok = secrets.token_urlsafe(32)
-                self.db.execute("INSERT INTO auth VALUES(?,?)", (sha(tok.encode()), person))
+                self.db.execute("INSERT INTO auth VALUES(?,?,?)", (sha(tok.encode()), person, self.now()+8*3600))
                 tokens[person] = tok
             for project, members in projects.items():
                 self.db.execute("INSERT INTO projects VALUES(?)", (ident(project),))
@@ -119,7 +119,7 @@ class Files:
         with self.cv:
             if not isinstance(token, str) or len(token) > 128:
                 fail(401, "Authentication required")
-            row = self.one("SELECT person FROM auth WHERE token=?", (sha(token.encode()),))
+            row = self.one("SELECT person FROM auth WHERE token=? AND expires>?", (sha(token.encode()),self.now()))
             if not row:
                 fail(401, "Authentication required")
             return row[0]

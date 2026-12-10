@@ -9,7 +9,7 @@ CREATE TABLE projects(id TEXT PRIMARY KEY);
 CREATE TABLE members(person TEXT REFERENCES persons, project TEXT REFERENCES projects, PRIMARY KEY(person,project));
 CREATE TABLE teams(id TEXT PRIMARY KEY, project TEXT NOT NULL REFERENCES projects);
 CREATE TABLE team_members(person TEXT REFERENCES persons, team TEXT REFERENCES teams, PRIMARY KEY(person,team));
-CREATE TABLE auth(token TEXT PRIMARY KEY, person TEXT NOT NULL REFERENCES persons);
+CREATE TABLE auth(token TEXT PRIMARY KEY, person TEXT NOT NULL REFERENCES persons, expires REAL NOT NULL);
 CREATE TABLE docs(id TEXT PRIMARY KEY, project TEXT NOT NULL REFERENCES projects, title TEXT NOT NULL, head TEXT, epoch INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE versions(id TEXT PRIMARY KEY, doc TEXT NOT NULL REFERENCES docs, parent TEXT, source TEXT NOT NULL, author TEXT NOT NULL REFERENCES persons, kind TEXT NOT NULL, blob TEXT NOT NULL, bytes INTEGER NOT NULL, created REAL NOT NULL);
 CREATE INDEX versions_doc ON versions(doc,created);

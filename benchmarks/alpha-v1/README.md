@@ -1,0 +1,14 @@
+# Office synthetic Alpha evidence
+
+The CPU workload and acceptance criteria were registered at `7e192cd`. The measured workload, browser and tokenizer sources correspond to `66ebb97502e38b8350615177d5de14a25b9c3378`. The recovery fixture and offline maintenance update are in `68d05d3`. Original historical GPU results one directory above are unchanged.
+
+* `cpu.json` contains 640 sampled client operations. Row timings are local monotonic durations. The static and reactive arms share current business inputs and use the same deterministic answer transform.
+* `browser.json`, `desktop.png` and `mobile.png` are observed loopback Chromium results for synthetic employees.
+* `tokenizer.json` used the actual Qwen3 tokenizer. It ran no forward. `qwen3-weight-check.json` independently verified all locked files, the packed tensor layout and scales.
+* `recovery.json` is a timed local recovery drill, including rejection of an earlier permissive backup.
+
+```sh
+python3 -B tools/check_alpha_evidence.py benchmarks/alpha-v1
+```
+
+All personnel names, documents, dates and outputs in these fixtures are synthetic. OS/GPU identifiers, bearer tokens and raw private coordination materials are excluded. The hardware outcome is reported separately in the acceptance matrix.

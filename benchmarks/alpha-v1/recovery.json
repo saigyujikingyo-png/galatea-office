@@ -1,0 +1,10 @@
+{
+  "backup_ns": 3367062,
+  "checkpoint": 7,
+  "stale_restore_fenced": true,
+  "revoked_read_denied": true,
+  "restore_to_verified_read_ns": 30165228,
+  "objects": 1,
+  "object_bytes": 131072,
+  "result": "PASS"
+}

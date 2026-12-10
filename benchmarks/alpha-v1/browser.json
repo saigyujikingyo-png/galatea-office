@@ -1,0 +1,41 @@
+{
+  "browser": "141.0.7390.37",
+  "transport": "loopback",
+  "steps": [
+    "page identity",
+    "authenticated login",
+    "create document",
+    "upload draft",
+    "review",
+    "publish",
+    "current read",
+    "subscribe",
+    "committed inbox",
+    "mobile viewport",
+    "logout",
+    "second principal empty view"
+  ],
+  "screens": [
+    {
+      "file": "desktop.png",
+      "sha256": "898ea20b0d895d8ed84ce030b8afcb7c53ef9c459f1f1f77457a57222d0f970f"
+    },
+    {
+      "file": "mobile.png",
+      "sha256": "bbb0caee7eeb27680740ef79381f1647fbdb41b93bf92dd195afea3016fdc9b1"
+    }
+  ],
+  "console_errors": [],
+  "page_errors": 0,
+  "viewports": [
+    [
+      1280,
+      860
+    ],
+    [
+      390,
+      844
+    ]
+  ],
+  "result": "PASS"
+}

@@ -1,5 +1,11 @@
 # Galatea Office
 
+## 十人工作台 Alpha
+
+[中文项目梳理与 Chat 侧 PR 演进](docs/alpha/overview-zh.md) · [运行、备份与恢复](docs/alpha/operations.md) · [验收和实验底稿](docs/alpha/acceptance.md) · [原生引擎审查记录](docs/alpha/review.md)。
+
+用浏览器开一个员工窗口即可创建草稿、审阅、发布、申请权限或订阅交期。变更由同一个 Central 事务结算。要在没有模型的主机上试用，请从[十人合成工作台](docs/alpha/operations.md#ten-person-synthetic-workbench)开始。下文保留原双桌演示和历史单卡实验。企业用双卡 Qwen4 的硬件路径单独验收。
+
 **一个本地模型，两个员工窗口，一份会随事实更新的待办。** 销售可以说「采购确认交期后告诉我」然后关掉窗口。采购改期时，中央服务会找出依赖旧交期的任务，在交付前重算。已经送达的答复则追加一条可追溯的更正。
 
 Galatea Office is a local, single-model runtime for related employee requests. Each task records the facts it used. A change can wake a waiting task or invalidate a draft while the model is still generating.

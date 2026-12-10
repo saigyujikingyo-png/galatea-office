@@ -1,0 +1,196 @@
+{
+  "private_cache": "disabled",
+  "source": "synthetic",
+  "rows": [
+    {
+      "load": 1,
+      "uid": "p1-0",
+      "correct": true,
+      "observed": "2026-06-11",
+      "expected": "2026-06-11",
+      "ttft_ns": 45436050,
+      "end_to_end_ns": 250868915
+    },
+    {
+      "load": 2,
+      "uid": "p2-0",
+      "correct": true,
+      "observed": "2026-06-11",
+      "expected": "2026-06-11",
+      "ttft_ns": 25147176,
+      "end_to_end_ns": 228311629
+    },
+    {
+      "load": 2,
+      "uid": "p2-1",
+      "correct": true,
+      "observed": "2026-06-12",
+      "expected": "2026-06-12",
+      "ttft_ns": 24905318,
+      "end_to_end_ns": 228039321
+    },
+    {
+      "load": 4,
+      "uid": "p4-0",
+      "correct": true,
+      "observed": "2026-06-11",
+      "expected": "2026-06-11",
+      "ttft_ns": 21302065,
+      "end_to_end_ns": 234840699
+    },
+    {
+      "load": 4,
+      "uid": "p4-1",
+      "correct": true,
+      "observed": "2026-06-12",
+      "expected": "2026-06-12",
+      "ttft_ns": 50462920,
+      "end_to_end_ns": 255271781
+    },
+    {
+      "load": 4,
+      "uid": "p4-2",
+      "correct": true,
+      "observed": "2026-06-13",
+      "expected": "2026-06-13",
+      "ttft_ns": 50291932,
+      "end_to_end_ns": 255122153
+    },
+    {
+      "load": 4,
+      "uid": "p4-3",
+      "correct": true,
+      "observed": "2026-06-14",
+      "expected": "2026-06-14",
+      "ttft_ns": 50181773,
+      "end_to_end_ns": 254967994
+    },
+    {
+      "load": 8,
+      "uid": "p8-0",
+      "correct": true,
+      "observed": "2026-06-11",
+      "expected": "2026-06-11",
+      "ttft_ns": 21298436,
+      "end_to_end_ns": 236717164
+    },
+    {
+      "load": 8,
+      "uid": "p8-1",
+      "correct": true,
+      "observed": "2026-06-12",
+      "expected": "2026-06-12",
+      "ttft_ns": 50415441,
+      "end_to_end_ns": 259339160
+    },
+    {
+      "load": 8,
+      "uid": "p8-2",
+      "correct": true,
+      "observed": "2026-06-13",
+      "expected": "2026-06-13",
+      "ttft_ns": 50343472,
+      "end_to_end_ns": 259286571
+    },
+    {
+      "load": 8,
+      "uid": "p8-3",
+      "correct": true,
+      "observed": "2026-06-14",
+      "expected": "2026-06-14",
+      "ttft_ns": 50269602,
+      "end_to_end_ns": 259228580
+    },
+    {
+      "load": 8,
+      "uid": "p8-4",
+      "correct": true,
+      "observed": "2026-06-15",
+      "expected": "2026-06-15",
+      "ttft_ns": 259050492,
+      "end_to_end_ns": 477590447
+    },
+    {
+      "load": 8,
+      "uid": "p8-5",
+      "correct": true,
+      "observed": "2026-06-16",
+      "expected": "2026-06-16",
+      "ttft_ns": 288680974,
+      "end_to_end_ns": 498719235
+    },
+    {
+      "load": 8,
+      "uid": "p8-6",
+      "correct": true,
+      "observed": "2026-06-17",
+      "expected": "2026-06-17",
+      "ttft_ns": 288598184,
+      "end_to_end_ns": 498678394
+    },
+    {
+      "load": 8,
+      "uid": "p8-7",
+      "correct": true,
+      "observed": "2026-06-18",
+      "expected": "2026-06-18",
+      "ttft_ns": 288496355,
+      "end_to_end_ns": 498554266
+    }
+  ],
+  "gates": {
+    "complete": true,
+    "exact_answers": true
+  },
+  "startup_ns": 14986411806,
+  "timing": {
+    "1": {
+      "ttft_ns": {
+        "p50_ms": 45.43605,
+        "p95_ms": 45.43605,
+        "p99_ms": 45.43605
+      },
+      "end_to_end_ns": {
+        "p50_ms": 250.868915,
+        "p95_ms": 250.868915,
+        "p99_ms": 250.868915
+      }
+    },
+    "2": {
+      "ttft_ns": {
+        "p50_ms": 24.905318,
+        "p95_ms": 25.147176,
+        "p99_ms": 25.147176
+      },
+      "end_to_end_ns": {
+        "p50_ms": 228.039321,
+        "p95_ms": 228.311629,
+        "p99_ms": 228.311629
+      }
+    },
+    "4": {
+      "ttft_ns": {
+        "p50_ms": 50.181773,
+        "p95_ms": 50.46292,
+        "p99_ms": 50.46292
+      },
+      "end_to_end_ns": {
+        "p50_ms": 254.967994,
+        "p95_ms": 255.271781,
+        "p99_ms": 255.271781
+      }
+    },
+    "8": {
+      "ttft_ns": {
+        "p50_ms": 50.415441,
+        "p95_ms": 288.680974,
+        "p99_ms": 288.680974
+      },
+      "end_to_end_ns": {
+        "p50_ms": 259.33916,
+        "p95_ms": 498.719235,
+        "p99_ms": 498.719235
+      }
+    }
+  }
+}

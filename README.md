@@ -1,5 +1,11 @@
 # Galatea Office
 
+## 十人工作台 Alpha
+
+[中文项目梳理与 Chat 侧 PR 演进](docs/alpha/overview-zh.md) · [运行、备份与恢复](docs/alpha/operations.md) · [验收和实验底稿](docs/alpha/acceptance.md) · [原生引擎审查记录](docs/alpha/review.md)。
+
+用浏览器开一个员工窗口即可创建草稿、审阅、发布、申请权限或订阅交期。变更由同一个 Central 事务结算。要在没有模型的主机上试用，请从[十人合成工作台](docs/alpha/operations.md#ten-person-synthetic-workbench)开始。下文保留原双桌演示和历史单卡实验。企业用双卡 Qwen4 的硬件路径单独验收。
+
 **一个本地模型，两个员工窗口，一份会随事实更新的待办。** 销售可以说「采购确认交期后告诉我」然后关掉窗口。采购改期时，中央服务会找出依赖旧交期的任务，在交付前重算。已经送达的答复则追加一条可追溯的更正。
 
 Galatea Office is a local, single-model runtime for related employee requests. Each task records the facts it used. A change can wake a waiting task or invalidate a draft while the model is still generating.
@@ -23,6 +29,14 @@ python demo.py --data runs/demo-01
 **亲自扮演两位员工**　按[双窗口演示](docs/demo.md)在销售与采购之间传递一张订单。
 
 **接上真模型**　按[Blackwell 部署与复验](docs/blackwell.md)运行固定版本的 Qwen3-8B-NVFP4。
+
+## 引擎里的办公分支
+
+这一版可以把中央服务直接接入 vLLM 的调度循环。采购更新交期后，中央撤下依赖旧日期的销售请求。在同一张 GPU 上，新请求可接过此前已计算的公共前缀，从变化处所在的显存页开始计算。其他员工继续自己的请求。
+
+在合成订单中，改期请求有 408 个输入词元。排在它前面的 12 个其他办公任务把旧前缀挤出普通缓存后，原版需要重算 408 个，新调度器只算 88 个。关闭观测单独计时，同样的竞争条件下，改期到本机宿主返回首词的中位数从 28.74 ms 降到 21.89 ms。缓存充足时，两种调度器的首词中位数均约 23 ms。[引擎原理、逐项数据和启动命令](docs/engine-snapshots.md)
+
+![两种调度器下的 GPU 输入计算量和实测首词耗时。每条细线对应一组配对工单，菱形标示中位数。](docs/assets/engine-snapshots.png)
 
 ## 多个窗口怎样协同
 

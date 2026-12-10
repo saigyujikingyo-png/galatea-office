@@ -1,0 +1,84 @@
+{
+  "revision": "ccd10a893cbca613259517c3efe08e151ddf2b8e",
+  "tokenizer_sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+  "transformers": "4.57.6",
+  "rows": [
+    {
+      "source": "private",
+      "input_sha256": "57d5451f92886f104238bf812077830009174ed999cb541dad669c877caaf294",
+      "tokens": 156
+    },
+    {
+      "source": "private",
+      "input_sha256": "3d0c1cf596181258a003e9f95c836c765d44353532e67c70d7dff48b05f64840",
+      "tokens": 143
+    },
+    {
+      "source": "private",
+      "input_sha256": "003b966d784105a9630dd420fafccae775e3853bcad687182f7ff067a635e952",
+      "tokens": 147
+    },
+    {
+      "source": "private",
+      "input_sha256": "40b9386c005358ed0ff8c8493d99fe64861597d6eb27c9f3235b17d2f1f6b040",
+      "tokens": 146
+    },
+    {
+      "source": "private",
+      "input_sha256": "8247e8e582bb630af68e62e9b8128bfd9e2c32ca2393cd252294dce8c58ddd81",
+      "tokens": 129
+    },
+    {
+      "source": "team",
+      "input_sha256": "57d5451f92886f104238bf812077830009174ed999cb541dad669c877caaf294",
+      "tokens": 156
+    },
+    {
+      "source": "team",
+      "input_sha256": "3d0c1cf596181258a003e9f95c836c765d44353532e67c70d7dff48b05f64840",
+      "tokens": 143
+    },
+    {
+      "source": "team",
+      "input_sha256": "003b966d784105a9630dd420fafccae775e3853bcad687182f7ff067a635e952",
+      "tokens": 147
+    },
+    {
+      "source": "team",
+      "input_sha256": "40b9386c005358ed0ff8c8493d99fe64861597d6eb27c9f3235b17d2f1f6b040",
+      "tokens": 146
+    },
+    {
+      "source": "team",
+      "input_sha256": "8247e8e582bb630af68e62e9b8128bfd9e2c32ca2393cd252294dce8c58ddd81",
+      "tokens": 129
+    },
+    {
+      "source": "question",
+      "input_sha256": "57d5451f92886f104238bf812077830009174ed999cb541dad669c877caaf294",
+      "tokens": 182
+    },
+    {
+      "source": "question",
+      "input_sha256": "3d0c1cf596181258a003e9f95c836c765d44353532e67c70d7dff48b05f64840",
+      "tokens": 156
+    },
+    {
+      "source": "question",
+      "input_sha256": "003b966d784105a9630dd420fafccae775e3853bcad687182f7ff067a635e952",
+      "tokens": 164
+    },
+    {
+      "source": "question",
+      "input_sha256": "40b9386c005358ed0ff8c8493d99fe64861597d6eb27c9f3235b17d2f1f6b040",
+      "tokens": 162
+    },
+    {
+      "source": "question",
+      "input_sha256": "8247e8e582bb630af68e62e9b8128bfd9e2c32ca2393cd252294dce8c58ddd81",
+      "tokens": 128
+    }
+  ],
+  "result": "PASS",
+  "weight_loads": 0
+}

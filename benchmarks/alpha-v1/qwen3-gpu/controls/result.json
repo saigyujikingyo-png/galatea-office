@@ -1,0 +1,149 @@
+{
+  "pool_blocks": 128,
+  "block_tokens": 16,
+  "comparisons": [
+    {
+      "pair": 1,
+      "pressure": false,
+      "managed_backlog": false,
+      "stock_rows": 88,
+      "office_rows": 88,
+      "corrected_prompt": 408,
+      "corrected_shared": 320,
+      "peer_shared": 320,
+      "revised_native_fork": true,
+      "peer_native_fork": true,
+      "max_legal_reuse": 320,
+      "stock_backlog_rows": 0,
+      "office_backlog_rows": 0,
+      "same_revised_greedy_tokens": true,
+      "same_peer_greedy_tokens": true
+    },
+    {
+      "pair": 2,
+      "pressure": false,
+      "managed_backlog": false,
+      "stock_rows": 88,
+      "office_rows": 88,
+      "corrected_prompt": 408,
+      "corrected_shared": 320,
+      "peer_shared": 320,
+      "revised_native_fork": true,
+      "peer_native_fork": true,
+      "max_legal_reuse": 320,
+      "stock_backlog_rows": 0,
+      "office_backlog_rows": 0,
+      "same_revised_greedy_tokens": true,
+      "same_peer_greedy_tokens": true
+    },
+    {
+      "pair": 3,
+      "pressure": true,
+      "managed_backlog": false,
+      "stock_rows": 408,
+      "office_rows": 88,
+      "corrected_prompt": 408,
+      "corrected_shared": 320,
+      "peer_shared": 320,
+      "revised_native_fork": true,
+      "peer_native_fork": true,
+      "max_legal_reuse": 320,
+      "stock_backlog_rows": 0,
+      "office_backlog_rows": 0,
+      "same_revised_greedy_tokens": true,
+      "same_peer_greedy_tokens": true
+    },
+    {
+      "pair": 4,
+      "pressure": true,
+      "managed_backlog": false,
+      "stock_rows": 408,
+      "office_rows": 88,
+      "corrected_prompt": 408,
+      "corrected_shared": 320,
+      "peer_shared": 320,
+      "revised_native_fork": true,
+      "peer_native_fork": true,
+      "max_legal_reuse": 320,
+      "stock_backlog_rows": 0,
+      "office_backlog_rows": 0,
+      "same_revised_greedy_tokens": true,
+      "same_peer_greedy_tokens": true
+    },
+    {
+      "pair": 5,
+      "pressure": true,
+      "managed_backlog": true,
+      "stock_rows": 408,
+      "office_rows": 88,
+      "corrected_prompt": 408,
+      "corrected_shared": 320,
+      "peer_shared": 320,
+      "revised_native_fork": true,
+      "peer_native_fork": true,
+      "max_legal_reuse": 320,
+      "stock_backlog_rows": 4442,
+      "office_backlog_rows": 4442,
+      "same_revised_greedy_tokens": true,
+      "same_peer_greedy_tokens": true
+    },
+    {
+      "pair": 6,
+      "pressure": true,
+      "managed_backlog": true,
+      "stock_rows": 408,
+      "office_rows": 88,
+      "corrected_prompt": 408,
+      "corrected_shared": 320,
+      "peer_shared": 320,
+      "revised_native_fork": true,
+      "peer_native_fork": true,
+      "max_legal_reuse": 320,
+      "stock_backlog_rows": 4442,
+      "office_backlog_rows": 4442,
+      "same_revised_greedy_tokens": true,
+      "same_peer_greedy_tokens": true
+    }
+  ],
+  "gates": {
+    "physical_forks": true,
+    "pressure_saves_prefill": true,
+    "affected_boundary": true,
+    "corrected_answers": true,
+    "desk_workflow": true,
+    "leases_returned": true,
+    "live_commit_reached_native_abort": true,
+    "warm_full_vocabulary_bitwise": true,
+    "different_case_no_snapshot": true
+  },
+  "simultaneous": [
+    {
+      "mode": "stock",
+      "first_forward_uids": 2,
+      "prefill_rows": 451,
+      "first_wave_shared_physical_pages": 23,
+      "answers": {
+        "sales": "2026-12-04",
+        "procurement": "2026-12-04"
+      }
+    },
+    {
+      "mode": "office",
+      "first_forward_uids": 2,
+      "prefill_rows": 451,
+      "first_wave_shared_physical_pages": 23,
+      "answers": {
+        "sales": "2026-12-04",
+        "procurement": "2026-12-04"
+      }
+    }
+  ],
+  "desk_native_aborts": [
+    {
+      "task": 1,
+      "version": 4,
+      "committed_signal": true
+    }
+  ],
+  "vocab": 151936
+}

@@ -1,0 +1,708 @@
+{
+  "scales": [
+    2,
+    4,
+    8
+  ],
+  "physical_employee_endpoints": 2,
+  "backend": "extractive-reference",
+  "schedules": 9,
+  "tasks": 42,
+  "related": 21,
+  "queries_satisfied": 42,
+  "records": [
+    {
+      "case": "2-tasks-0-related",
+      "parallel": 2,
+      "related": 0,
+      "rows": [
+        {
+          "task": 1,
+          "related": false,
+          "states": [
+            "published"
+          ],
+          "versions": [
+            1
+          ],
+          "mail_ids": [
+            2
+          ],
+          "ok": true
+        },
+        {
+          "task": 2,
+          "related": false,
+          "states": [
+            "published"
+          ],
+          "versions": [
+            1
+          ],
+          "mail_ids": [
+            1
+          ],
+          "ok": true
+        }
+      ]
+    },
+    {
+      "case": "2-tasks-1-related",
+      "parallel": 2,
+      "related": 1,
+      "rows": [
+        {
+          "task": 1,
+          "related": true,
+          "states": [
+            "obsolete",
+            "published"
+          ],
+          "versions": [
+            1,
+            3
+          ],
+          "mail_ids": [
+            2
+          ],
+          "ok": true
+        },
+        {
+          "task": 2,
+          "related": false,
+          "states": [
+            "published"
+          ],
+          "versions": [
+            1
+          ],
+          "mail_ids": [
+            1
+          ],
+          "ok": true
+        }
+      ]
+    },
+    {
+      "case": "2-tasks-2-related",
+      "parallel": 2,
+      "related": 2,
+      "rows": [
+        {
+          "task": 1,
+          "related": true,
+          "states": [
+            "obsolete",
+            "published"
+          ],
+          "versions": [
+            1,
+            3
+          ],
+          "mail_ids": [
+            2
+          ],
+          "ok": true
+        },
+        {
+          "task": 2,
+          "related": true,
+          "states": [
+            "obsolete",
+            "published"
+          ],
+          "versions": [
+            1,
+            3
+          ],
+          "mail_ids": [
+            1
+          ],
+          "ok": true
+        }
+      ]
+    },
+    {
+      "case": "4-tasks-0-related",
+      "parallel": 4,
+      "related": 0,
+      "rows": [
+        {
+          "task": 2,
+          "related": false,
+          "states": [
+            "published"
+          ],
+          "versions": [
+            1
+          ],
+          "mail_ids": [
+            4
+          ],
+          "ok": true
+        },
+        {
+          "task": 1,
+          "related": false,
+          "states": [
+            "published"
+          ],
+          "versions": [
+            1
+          ],
+          "mail_ids": [
+            1
+          ],
+          "ok": true
+        },
+        {
+          "task": 4,
+          "related": false,
+          "states": [
+            "published"
+          ],
+          "versions": [
+            1
+          ],
+          "mail_ids": [
+            2
+          ],
+          "ok": true
+        },
+        {
+          "task": 3,
+          "related": false,
+          "states": [
+            "published"
+          ],
+          "versions": [
+            1
+          ],
+          "mail_ids": [
+            3
+          ],
+          "ok": true
+        }
+      ]
+    },
+    {
+      "case": "4-tasks-2-related",
+      "parallel": 4,
+      "related": 2,
+      "rows": [
+        {
+          "task": 2,
+          "related": true,
+          "states": [
+            "obsolete",
+            "published"
+          ],
+          "versions": [
+            1,
+            3
+          ],
+          "mail_ids": [
+            3
+          ],
+          "ok": true
+        },
+        {
+          "task": 1,
+          "related": true,
+          "states": [
+            "obsolete",
+            "published"
+          ],
+          "versions": [
+            1,
+            3
+          ],
+          "mail_ids": [
+            4
+          ],
+          "ok": true
+        },
+        {
+          "task": 3,
+          "related": false,
+          "states": [
+            "published"
+          ],
+          "versions": [
+            1
+          ],
+          "mail_ids": [
+            2
+          ],
+          "ok": true
+        },
+        {
+          "task": 4,
+          "related": false,
+          "states": [
+            "published"
+          ],
+          "versions": [
+            1
+          ],
+          "mail_ids": [
+            1
+          ],
+          "ok": true
+        }
+      ]
+    },
+    {
+      "case": "4-tasks-4-related",
+      "parallel": 4,
+      "related": 4,
+      "rows": [
+        {
+          "task": 2,
+          "related": true,
+          "states": [
+            "obsolete",
+            "published"
+          ],
+          "versions": [
+            1,
+            3
+          ],
+          "mail_ids": [
+            3
+          ],
+          "ok": true
+        },
+        {
+          "task": 1,
+          "related": true,
+          "states": [
+            "obsolete",
+            "published"
+          ],
+          "versions": [
+            1,
+            3
+          ],
+          "mail_ids": [
+            1
+          ],
+          "ok": true
+        },
+        {
+          "task": 4,
+          "related": true,
+          "states": [
+            "obsolete",
+            "published"
+          ],
+          "versions": [
+            1,
+            3
+          ],
+          "mail_ids": [
+            2
+          ],
+          "ok": true
+        },
+        {
+          "task": 3,
+          "related": true,
+          "states": [
+            "obsolete",
+            "published"
+          ],
+          "versions": [
+            1,
+            3
+          ],
+          "mail_ids": [
+            4
+          ],
+          "ok": true
+        }
+      ]
+    },
+    {
+      "case": "8-tasks-0-related",
+      "parallel": 8,
+      "related": 0,
+      "rows": [
+        {
+          "task": 3,
+          "related": false,
+          "states": [
+            "published"
+          ],
+          "versions": [
+            1
+          ],
+          "mail_ids": [
+            2
+          ],
+          "ok": true
+        },
+        {
+          "task": 1,
+          "related": false,
+          "states": [
+            "published"
+          ],
+          "versions": [
+            1
+          ],
+          "mail_ids": [
+            6
+          ],
+          "ok": true
+        },
+        {
+          "task": 2,
+          "related": false,
+          "states": [
+            "published"
+          ],
+          "versions": [
+            1
+          ],
+          "mail_ids": [
+            4
+          ],
+          "ok": true
+        },
+        {
+          "task": 4,
+          "related": false,
+          "states": [
+            "published"
+          ],
+          "versions": [
+            1
+          ],
+          "mail_ids": [
+            7
+          ],
+          "ok": true
+        },
+        {
+          "task": 5,
+          "related": false,
+          "states": [
+            "published"
+          ],
+          "versions": [
+            1
+          ],
+          "mail_ids": [
+            8
+          ],
+          "ok": true
+        },
+        {
+          "task": 6,
+          "related": false,
+          "states": [
+            "published"
+          ],
+          "versions": [
+            1
+          ],
+          "mail_ids": [
+            3
+          ],
+          "ok": true
+        },
+        {
+          "task": 7,
+          "related": false,
+          "states": [
+            "published"
+          ],
+          "versions": [
+            1
+          ],
+          "mail_ids": [
+            5
+          ],
+          "ok": true
+        },
+        {
+          "task": 8,
+          "related": false,
+          "states": [
+            "published"
+          ],
+          "versions": [
+            1
+          ],
+          "mail_ids": [
+            1
+          ],
+          "ok": true
+        }
+      ]
+    },
+    {
+      "case": "8-tasks-4-related",
+      "parallel": 8,
+      "related": 4,
+      "rows": [
+        {
+          "task": 3,
+          "related": true,
+          "states": [
+            "obsolete",
+            "published"
+          ],
+          "versions": [
+            1,
+            3
+          ],
+          "mail_ids": [
+            4
+          ],
+          "ok": true
+        },
+        {
+          "task": 2,
+          "related": true,
+          "states": [
+            "obsolete",
+            "published"
+          ],
+          "versions": [
+            1,
+            3
+          ],
+          "mail_ids": [
+            6
+          ],
+          "ok": true
+        },
+        {
+          "task": 1,
+          "related": true,
+          "states": [
+            "obsolete",
+            "published"
+          ],
+          "versions": [
+            1,
+            3
+          ],
+          "mail_ids": [
+            5
+          ],
+          "ok": true
+        },
+        {
+          "task": 4,
+          "related": true,
+          "states": [
+            "obsolete",
+            "published"
+          ],
+          "versions": [
+            1,
+            3
+          ],
+          "mail_ids": [
+            8
+          ],
+          "ok": true
+        },
+        {
+          "task": 7,
+          "related": false,
+          "states": [
+            "published"
+          ],
+          "versions": [
+            1
+          ],
+          "mail_ids": [
+            1
+          ],
+          "ok": true
+        },
+        {
+          "task": 6,
+          "related": false,
+          "states": [
+            "published"
+          ],
+          "versions": [
+            1
+          ],
+          "mail_ids": [
+            7
+          ],
+          "ok": true
+        },
+        {
+          "task": 5,
+          "related": false,
+          "states": [
+            "published"
+          ],
+          "versions": [
+            1
+          ],
+          "mail_ids": [
+            2
+          ],
+          "ok": true
+        },
+        {
+          "task": 8,
+          "related": false,
+          "states": [
+            "published"
+          ],
+          "versions": [
+            1
+          ],
+          "mail_ids": [
+            3
+          ],
+          "ok": true
+        }
+      ]
+    },
+    {
+      "case": "8-tasks-8-related",
+      "parallel": 8,
+      "related": 8,
+      "rows": [
+        {
+          "task": 2,
+          "related": true,
+          "states": [
+            "obsolete",
+            "published"
+          ],
+          "versions": [
+            1,
+            3
+          ],
+          "mail_ids": [
+            7
+          ],
+          "ok": true
+        },
+        {
+          "task": 1,
+          "related": true,
+          "states": [
+            "obsolete",
+            "published"
+          ],
+          "versions": [
+            1,
+            3
+          ],
+          "mail_ids": [
+            4
+          ],
+          "ok": true
+        },
+        {
+          "task": 4,
+          "related": true,
+          "states": [
+            "obsolete",
+            "published"
+          ],
+          "versions": [
+            1,
+            3
+          ],
+          "mail_ids": [
+            8
+          ],
+          "ok": true
+        },
+        {
+          "task": 3,
+          "related": true,
+          "states": [
+            "obsolete",
+            "published"
+          ],
+          "versions": [
+            1,
+            3
+          ],
+          "mail_ids": [
+            6
+          ],
+          "ok": true
+        },
+        {
+          "task": 5,
+          "related": true,
+          "states": [
+            "obsolete",
+            "published"
+          ],
+          "versions": [
+            1,
+            3
+          ],
+          "mail_ids": [
+            3
+          ],
+          "ok": true
+        },
+        {
+          "task": 8,
+          "related": true,
+          "states": [
+            "obsolete",
+            "published"
+          ],
+          "versions": [
+            1,
+            3
+          ],
+          "mail_ids": [
+            1
+          ],
+          "ok": true
+        },
+        {
+          "task": 6,
+          "related": true,
+          "states": [
+            "obsolete",
+            "published"
+          ],
+          "versions": [
+            1,
+            3
+          ],
+          "mail_ids": [
+            5
+          ],
+          "ok": true
+        },
+        {
+          "task": 7,
+          "related": true,
+          "states": [
+            "obsolete",
+            "published"
+          ],
+          "versions": [
+            1,
+            3
+          ],
+          "mail_ids": [
+            2
+          ],
+          "ok": true
+        }
+      ]
+    }
+  ]
+}

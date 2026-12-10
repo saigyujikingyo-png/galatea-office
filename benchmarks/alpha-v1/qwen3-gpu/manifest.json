@@ -1,0 +1,100 @@
+{
+  "before_recovery": {
+    "gpu_forward_observed": false,
+    "recovery": "provide a synthetic process name and a writable in-container compiler cache; no administrative runtime privileges added",
+    "suites": [
+      {
+        "exit": "1",
+        "suite": "controls"
+      },
+      {
+        "exit": "1",
+        "suite": "private"
+      },
+      {
+        "exit": "1",
+        "suite": "paired"
+      },
+      {
+        "exit": "1",
+        "suite": "timing"
+      }
+    ],
+    "symptom": "numeric container UID missing from account database during PyTorch cache import"
+  },
+  "earlier_source": "68d05d3ffe312edfa6b94af1bdedc4c6b62e9a86",
+  "files_sha256": {
+    "board.csv": "8d42070ca40d17541a6cf10e37433197fa0b9255b3bc2e737e6c6122b3c54292",
+    "controls/desks/verdict.json": "fb2760cd478e8705a25c4b1b6230e6fa00f73aae94f13aa387abbd0e8e39d513",
+    "controls/distributions.json": "947e1b52e987455d1c7bf62ae610d6375b26505ccc7f2038b60d4b6905fca4c7",
+    "controls/distributions/different_case.npz": "5222092a65e0a926ae75387a1f6fe99c5fe5dc7a7dda6332c5475e795b010e6d",
+    "controls/distributions/early_team_fact.npz": "e0217b869edfa27f27f4ca4f8d324b4ad82d269c5c4b8c3316e630f407b209c0",
+    "controls/distributions/late_team_fact.npz": "5104408f6f079e40ea482646f2fcf2da15f892e96f019f03840bdec440f13637",
+    "controls/distributions/private_question.npz": "4752736781f9033e4f97e9a4f878458ceaa761ae38eac5272a8f427d7acebb70",
+    "controls/pair-1-office.json": "d541ca7bef34434ce9f3657928dfa650a18bfd11f9ac74d54407e1b85bbf2a9e",
+    "controls/pair-1-stock.json": "15bc9941e5fa8e0ef49c86bcbfc16867ae4be290120be9c49c3e8a56fd9930db",
+    "controls/pair-2-office.json": "2bdc140472a4cedaaed6627f2fe657ca03f69dd531bee949cdbc42a48da35432",
+    "controls/pair-2-stock.json": "a78573cb4cf6c3377faa3aa01902c91b3882dbe2f0f1d0b4362dac633e14c85d",
+    "controls/pair-3-office.json": "e9ff428367aa680ba5d2eabf7337b4acf0a8ad4cbc1e08d942fb6a6ee1ebe7fe",
+    "controls/pair-3-stock.json": "e7155bd32d75d96b01a893a38b0183e0bb50629194dd8504942dd3ed3788a545",
+    "controls/pair-4-office.json": "8504c92ca69c9e6bd1f61b334e5b33a8c2ad2bd34361812a46727e443f25ede3",
+    "controls/pair-4-stock.json": "b626761d3f9bd4db3d2188858440f84fd3cf77c821ee0cfa3fbbf3dffa6d2891",
+    "controls/pair-5-office.json": "55f0af36c67050e52e8788c9fb21728c6b7d56557ef9b5caf1f0530dc78c4311",
+    "controls/pair-5-stock.json": "b28af205539f1acea3452e0567d5bee36670ea32f5206a9a18b052521a8a39da",
+    "controls/pair-6-office.json": "86a785dbce82010b972f5b87963769e36311b17ebd3cd812f667cbc943db947c",
+    "controls/pair-6-stock.json": "ebb6c4ee677acec5f33d31720eb360b3ef8bbe7e2b14dd79b3572c3c74e06f09",
+    "controls/result.json": "9d6e19cd44da5e5e4b1182005ed6f809af2d1a79ec8fc6f8a0f0920add5651a9",
+    "controls/same-arrival.json": "4cbc6352d5b3048a695f2c9feee7ae7d7dddba919c25ad9eb9a91a9e198f1faa",
+    "http/paired/Atlas-R0-G0-central.json": "1dcad9a538cd0f97dc9a2dfea0d41b16222b221da33a8bff32cd29c309d04a37",
+    "http/paired/Atlas-R0-G0-isolated.json": "0426a8de93862f198196e4c9e05bc684f1e879747e99d9fca90fbee3e6407c0c",
+    "http/paired/Atlas-R0-G1-central.json": "8abf4085801cc071fbb30381867e3c0d617f3a6d2f05021b550660c329424cd7",
+    "http/paired/Atlas-R0-G1-isolated.json": "c750855ceb3b5bbcf3ad5b77c28fb6f782f60e1f55a72d3f78d58476a4bb5c5f",
+    "http/paired/Atlas-R0-G2-central.json": "92fab19f79e4c8d4a89b3449a7478f3c088690686bbffe9c4acdbf55792a352d",
+    "http/paired/Atlas-R0-G2-isolated.json": "52296553f09843477a08ed7eb5df5dcffcb9f35dc4623b82a755ff69e1806662",
+    "http/paired/Atlas-R1-G0-central.json": "a8120f197e44803f03fe93df1414f74edefff65d71e9c97e291a9ef69f4ed8f5",
+    "http/paired/Atlas-R1-G0-isolated.json": "43db197cc284898b94aee0ea53ff61b647006d4bccfbd604579b3d0dceafe682",
+    "http/paired/Atlas-R1-G1-central.json": "484c2f40b6209a0710ee8107692bb011bf1c35d9cd201178dbd241f43207b78a",
+    "http/paired/Atlas-R1-G1-isolated.json": "0dacd6907773bc31dede710e7d008a33e125a8e073c1549ca1745aa9690f8309",
+    "http/paired/Atlas-R1-G2-central.json": "614fe9046ca83c3134162027d58f22a1224eaa0989b75048ea9a6cb4e42aaed8",
+    "http/paired/Atlas-R1-G2-isolated.json": "fa886bb665ad586799ebef85ae9ad0f465c25f6025d67c608c2e2b473e26fe32",
+    "http/paired/result.json": "283ac6e358fa32079b3a30a01d4a7582fb206d2737ca1feeef8aaaaaa8ff2549",
+    "http/supervision.json": "17513bc047fc41f2aab091803639aa817993d4b72021b3c6c99b5af11ccefd1e",
+    "private/result.json": "bfa781b84a82689300b1584319815875949491e89fa8f2e917c56eb3f14a3b63",
+    "status.tsv": "cf08122749964dcc0c758cf85c7ad11e3cc96ef520f638fa8a117ebb86c236b0",
+    "summary.json": "535013013cbe967040bc0478d623850595478c7e086d4eb2e5164187bc8ea34a",
+    "timing/result.json": "fbf9d7ef6e48819e5be52d6cf6db3ee4d64b37e2b3e67cf1f11fc546ac3ac7b7",
+    "timing/timing-0-office.json": "6410ccee3b203253497694f6db53b90fed4c5a0fd6695908de19710b55e44913",
+    "timing/timing-0-stock.json": "0a99fd58a43a59aac8923cd90d2a1fe379a31d6ef8c4ef5a3706aab10dc9c8f3",
+    "timing/timing-1-office.json": "753e84b2979a1b5ac717bf7d59d671f09673b3492cc44214db6ea5153c014fa8",
+    "timing/timing-1-stock.json": "a09ee11f8f4d3eb6ce67ccbe63f617ccdfe1beafa8549932a7de4c09262941d1"
+  },
+  "image": "vllm/vllm-openai@sha256:96c7e88811a07030f27bc44cd71b9007258a15f130cfec2bb4ab057512238b05",
+  "image_probe": {
+    "available": true,
+    "capability": [
+      12,
+      0
+    ],
+    "cuda": "12.9",
+    "flashinfer": "0.6.6",
+    "torch": "2.10.0+cu129",
+    "vllm": "0.18.0"
+  },
+  "implementation": "393a0508739463996f406fc45461798e9994147e",
+  "model": {
+    "bytes": 6413061573,
+    "checkpoint_kv_hint": "FP8",
+    "files": 14,
+    "lm_head": "BF16",
+    "nvfp4_projections": 252,
+    "repo": "nvidia/Qwen3-8B-NVFP4",
+    "revision": "ccd10a893cbca613259517c3efe08e151ddf2b8e"
+  },
+  "run": {
+    "cpu_quota": 6,
+    "internal_network": "loopback only",
+    "profile": "one RTX PRO 4000 Blackwell, isolated local containers",
+    "raw_content": "synthetic orders only",
+    "stdio_and_database": "not included"
+  }
+}

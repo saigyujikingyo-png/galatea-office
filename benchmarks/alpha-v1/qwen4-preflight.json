@@ -1,0 +1,15 @@
+{
+  "profile": "dual-rtx",
+  "arch": "x86_64",
+  "boards": [
+    "NVIDIA RTX PRO 4000 Blackwell, 12.0, 595.99.02"
+  ],
+  "topology_matches": false,
+  "image": "lmsysorg/sglang@sha256:1a2931d9cb1e2815cc08b05b9c92a83a0e319ccf9519514dc31ccb2affc8165f",
+  "image_present": false,
+  "gpu_queried": true,
+  "image_queried": true,
+  "missing_files": 0,
+  "checkpoint_verified": true,
+  "forward": "NOT_RUN"
+}

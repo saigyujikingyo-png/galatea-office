@@ -1,0 +1,554 @@
+"""Document authority and field-level responses. All mutations use Central's transaction."""
+
+import difflib
+import hashlib
+import hmac
+import json
+import math
+import secrets
+import time
+import uuid
+from contextlib import contextmanager
+
+from central import Rejected, encode, ident
+
+ACTIONS = frozenset("discover read download edit publish grant history".split())
+MAX_ACTIVE = 256
+
+
+def key():
+    return uuid.uuid4().hex
+
+
+def fail(status=404, message="Resource unavailable"):
+    raise Rejected(status, message)
+
+
+def scalar(s, maximum=160):
+    if not isinstance(s, str) or not 0 < len(s.strip()) <= maximum or "\x00" in s:
+        fail(400, "Invalid text")
+    return s
+
+
+def finite(n):
+    if type(n) not in (float, int) or not math.isfinite(n):
+        fail(400, "Invalid time")
+    return n
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+class Files:
+    @contextmanager
+    def tx(self):
+        with self.cv:
+            self.db.execute("BEGIN IMMEDIATE")
+            try:
+                yield
+                self.fault("before_commit")
+                self.db.commit()
+            except BaseException:
+                self.db.rollback()
+                raise
+            self.fault("after_commit")
+            self.cv.notify_all()
+
+    def one(self, sql, args=()):
+        return self.db.execute(sql, args).fetchone()
+
+    def checkpoint(self):
+        return self.one("SELECT coalesce(max(id),0) FROM changes")[0]
+
+    def event(self, kind, target, actor):
+        return self.db.execute(
+            "INSERT INTO changes(kind,target,actor,at) VALUES(?,?,?,?)",
+            (kind, target, actor, self.now()),
+        ).lastrowid
+
+    def remember(self, actor, op, nonce, data, fn):
+        ident(nonce)
+        digest = sha(encode(data).encode())
+        old = self.one(
+            "SELECT digest,reply FROM receipts WHERE actor=? AND op=? AND nonce=?",
+            (actor, op, nonce),
+        )
+        if old:
+            if not hmac.compare_digest(digest, old[0]):
+                fail(409, "Command identity conflict")
+            return json.loads(old[1])
+        result = fn()
+        self.db.execute(
+            "INSERT INTO receipts VALUES(?,?,?,?,?)",
+            (actor, op, nonce, digest, encode(result)),
+        )
+        return result
+
+    def member(self, actor, project):
+        if not self.one(
+            "SELECT 1 FROM members WHERE person=? AND project=?", (actor, project)
+        ):
+            fail()
+
+    def allowed(self, actor, doc, action):
+        return bool(
+            self.one(
+                """
+        SELECT 1 FROM docs d JOIN members m ON m.project=d.project
+        JOIN grants g ON g.doc=d.id
+        WHERE m.person=? AND d.id=? AND g.action=? AND (g.expires IS NULL OR g.expires>?)
+        AND (g.whom='p:'||m.person OR g.whom IN
+        (SELECT 'g:'||tm.team FROM team_members tm JOIN teams t ON t.id=tm.team
+         WHERE tm.person=m.person AND t.project=d.project)) LIMIT 1""",
+                (actor, doc, action, self.now()),
+            )
+        )
+
+    def need(self, actor, doc, *actions):
+        if not all(self.allowed(actor, doc, a) for a in actions):
+            fail()
+
+    def seed(self, people, projects, groups=()):
+        """Trusted offline provisioning, never an HTTP operation. Returns tokens only at creation."""
+        tokens = {}
+        with self.tx():
+            for person in people:
+                self.db.execute("INSERT INTO persons VALUES(?)", (ident(person),))
+                tok = secrets.token_urlsafe(32)
+                self.db.execute(
+                    "INSERT INTO auth VALUES(?,?,?)",
+                    (sha(tok.encode()), person, self.now() + 8 * 3600),
+                )
+                tokens[person] = tok
+            for project, members in projects.items():
+                self.db.execute("INSERT INTO projects VALUES(?)", (ident(project),))
+                self.db.executemany(
+                    "INSERT INTO members VALUES(?,?)", [(p, project) for p in members]
+                )
+            for group, project, members in groups:
+                self.db.execute(
+                    "INSERT INTO teams VALUES(?,?)", (ident(group), project)
+                )
+                for p in members:
+                    self.member(p, project)
+                    self.db.execute("INSERT INTO team_members VALUES(?,?)", (p, group))
+            self.event("provision", "operator", "operator")
+        return tokens
+
+    def rotate_token(self, person):
+        ident(person)
+        with self.tx():
+            if not self.one("SELECT id FROM persons WHERE id=?", (person,)):
+                fail()
+            self.db.execute("DELETE FROM auth WHERE person=?", (person,))
+            token = secrets.token_urlsafe(32)
+            self.db.execute(
+                "INSERT INTO auth VALUES(?,?,?)",
+                (sha(token.encode()), person, self.now() + 28800),
+            )
+            self.event("token-rotation", person, "local-operator")
+            return token
+
+    def identity(self, token):
+        with self.cv:
+            if not isinstance(token, str) or len(token) > 128:
+                fail(401, "Authentication required")
+            row = self.one(
+                "SELECT person FROM auth WHERE token=? AND expires>?",
+                (sha(token.encode()), self.now()),
+            )
+            if not row:
+                fail(401, "Authentication required")
+            return row[0]
+
+    def membership(self, operator, person, group, active):
+        # Offline API only; operating-system access to the exclusive service is the operator boundary.
+        if operator != "local-operator" or type(active) is not bool:
+            fail(403, "Offline operator required")
+        with self.tx():
+            t = self.one("SELECT project FROM teams WHERE id=?", (group,))
+            if not t:
+                fail()
+            self.member(person, t[0])
+            if active:
+                self.db.execute(
+                    "INSERT OR IGNORE INTO team_members VALUES(?,?)", (person, group)
+                )
+            else:
+                self.db.execute(
+                    "DELETE FROM team_members WHERE person=? AND team=?",
+                    (person, group),
+                )
+            event = self.event("membership", group, operator)
+            docs = self.db.execute(
+                "SELECT DISTINCT doc FROM grants WHERE whom=?", ("g:" + group,)
+            ).fetchall()
+            for (d,) in docs:
+                self.reconcile(d, event, owner=person)
+
+    def create(self, actor, project, title, nonce):
+        title = scalar(title)
+        with self.tx():
+            self.member(actor, project)
+
+            def save():
+                doc = key()
+                self.db.execute(
+                    "INSERT INTO docs(id,project,title) VALUES(?,?,?)",
+                    (doc, project, title),
+                )
+                self.db.executemany(
+                    "INSERT INTO grants(doc,whom,action) VALUES(?,?,?)",
+                    [(doc, "p:" + actor, a) for a in ACTIONS],
+                )
+                self.event("create", doc, actor)
+                return {"doc": doc}
+
+            result = self.remember(actor, "create", nonce, [project, title], save)
+            self.need(actor, result["doc"], "discover")
+            return result
+
+    def rule(self, actor, doc, whom, action, active, expires, nonce):
+        if (
+            action not in ACTIONS
+            or type(active) is not bool
+            or not isinstance(whom, str)
+            or whom[:2] not in ("p:", "g:")
+        ):
+            fail(400, "Invalid grant")
+        ident(whom[2:])
+        if expires is not None:
+            finite(expires)
+        with self.tx():
+            self.need(actor, doc, "grant", action)
+            project = self.one("SELECT project FROM docs WHERE id=?", (doc,))[0]
+            if whom.startswith("p:"):
+                self.member(whom[2:], project)
+            elif not self.one(
+                "SELECT 1 FROM teams WHERE id=? AND project=?", (whom[2:], project)
+            ):
+                fail()
+
+            def save():
+                if active:
+                    # Delegation cannot outlive the grantor's effective authority for either right.
+                    for a in ("grant", action):
+                        rows = list(
+                            self.db.execute(
+                                """SELECT expires FROM grants WHERE doc=? AND action=? AND
+                        (expires IS NULL OR expires>?) AND (whom=? OR whom IN
+                        (SELECT 'g:'||team FROM team_members WHERE person=?))""",
+                                (doc, a, self.now(), "p:" + actor, actor),
+                            )
+                        )
+                        if rows and all(r[0] is not None for r in rows):
+                            if expires is None or expires > max(r[0] for r in rows):
+                                fail(403, "Grant exceeds delegation lifetime")
+                    if expires is not None and expires <= self.now():
+                        fail(400, "Expiry has passed")
+                    self.db.execute(
+                        "INSERT OR REPLACE INTO grants VALUES(?,?,?,?)",
+                        (doc, whom, action, expires),
+                    )
+                else:
+                    self.db.execute(
+                        "DELETE FROM grants WHERE doc=? AND whom=? AND action=?",
+                        (doc, whom, action),
+                    )
+                self.db.execute("UPDATE docs SET epoch=epoch+1 WHERE id=?", (doc,))
+                e = self.event("policy", doc, actor)
+                self.reconcile(doc, e)
+                return {"recorded": True}
+
+            return self.remember(
+                actor, "grant", nonce, [doc, whom, action, active, expires], save
+            )
+
+    def request_access(self, actor, doc, action, nonce):
+        if action not in ACTIONS:
+            fail(400, "Unknown action")
+        ident(doc)
+        with self.tx():
+
+            def save():
+                # Identical receipt for unknown, foreign-project and genuine targets.
+                d = self.one("SELECT project FROM docs WHERE id=?", (doc,))
+                if d and self.one(
+                    "SELECT 1 FROM members WHERE person=? AND project=?", (actor, d[0])
+                ):
+                    self.db.execute(
+                        "INSERT INTO requests VALUES(?,?,?,?,?)",
+                        (key(), doc, actor, action, "pending"),
+                    )
+                    self.event("request", doc, actor)
+                return {"submitted": True}
+
+            return self.remember(actor, "access.request", nonce, [doc, action], save)
+
+    def requests(self, actor, doc):
+        with self.cv:
+            self.need(actor, doc, "grant")
+            return [
+                dict(r)
+                for r in self.db.execute(
+                    "SELECT id,actor,action,state FROM requests WHERE doc=? ORDER BY rowid DESC LIMIT 100",
+                    (doc,),
+                )
+            ]
+
+    def decide(self, actor, doc, request, approve, nonce):
+        if type(approve) is not bool:
+            fail(400, "Expected decision")
+        with self.tx():
+            self.need(actor, doc, "grant")
+            r = self.one("SELECT * FROM requests WHERE id=? AND doc=?", (request, doc))
+            if not r:
+                fail()
+            self.need(actor, doc, r["action"])
+
+            def save():
+                if r["state"] != "pending":
+                    fail(409, "Request already decided")
+                if approve:
+                    # Access approvals are short lived and cannot outlive the approver.
+                    limits = []
+                    for a in ("grant", r["action"]):
+                        rights = list(
+                            self.db.execute(
+                                """SELECT expires FROM grants WHERE doc=? AND action=? AND
+                        (expires IS NULL OR expires>?) AND (whom=? OR whom IN
+                        (SELECT 'g:'||team FROM team_members WHERE person=?))""",
+                                (doc, a, self.now(), "p:" + actor, actor),
+                            )
+                        )
+                        if all(x[0] is not None for x in rights):
+                            limits.append(max(x[0] for x in rights))
+                    exp = min([self.now() + 86400, *limits])
+                    self.db.execute(
+                        "INSERT OR REPLACE INTO grants VALUES(?,?,?,?)",
+                        (doc, "p:" + r["actor"], r["action"], exp),
+                    )
+                self.db.execute(
+                    "UPDATE requests SET state=? WHERE id=?",
+                    ("approved" if approve else "declined", request),
+                )
+                e = self.event("decision", doc, actor)
+                self.reconcile(doc, e)
+                return {"approved": approve}
+
+            return self.remember(
+                actor, "access.decide", nonce, [doc, request, approve], save
+            )
+
+    def listing(self, actor, project, query=""):
+        if not isinstance(query, str) or len(query) > 200:
+            fail(400, "Invalid query")
+        with self.cv:
+            self.member(actor, project)
+            rows = self.db.execute(
+                "SELECT id,title,head FROM docs WHERE project=? ORDER BY id", (project,)
+            )
+            return [
+                dict(r)
+                for r in rows
+                if self.allowed(actor, r["id"], "discover")
+                and query.casefold() in r["title"].casefold()
+            ][:100]
+
+    def draft(self, actor, doc, stream, parent, source, nonce, *, source_check=None):
+        source = scalar(source)
+        with self.cv:
+            self.need(actor, doc, "edit")
+        with self.store.lock:
+            digest, size = self.store.install(stream)
+            with self.tx():
+                self.need(actor, doc, "edit")
+                if source_check is not None:
+                    source_check()
+
+                def save():
+                    if (
+                        self.one("SELECT head FROM docs WHERE id=?", (doc,))[0]
+                        != parent
+                    ):
+                        fail(409, "Formal head changed")
+                    if (
+                        self.one("SELECT count(*) FROM versions WHERE doc=?", (doc,))[0]
+                        >= 4096
+                    ):
+                        fail(429, "Version budget reached")
+                    v = key()
+                    self.db.execute(
+                        "INSERT INTO versions VALUES(?,?,?,?,?,?,?,?,?)",
+                        (
+                            v,
+                            doc,
+                            parent,
+                            source,
+                            actor,
+                            "draft",
+                            digest,
+                            size,
+                            self.now(),
+                        ),
+                    )
+                    self.event("draft", doc, actor)
+                    return {"draft": v}
+
+                return self.remember(
+                    actor, "draft", nonce, [doc, parent, source, digest, size], save
+                )
+
+    def version(self, actor, doc, v=None, *, download=False):
+        self.need(actor, doc, "download" if download else "read")
+        head = self.one("SELECT head FROM docs WHERE id=?", (doc,))[0]
+        v = v or head
+        r = self.one("SELECT * FROM versions WHERE id=? AND doc=?", (v, doc))
+        if not r:
+            fail()
+        if r["kind"] == "draft":
+            if not (
+                (r["author"] == actor and self.allowed(actor, doc, "edit"))
+                or self.allowed(actor, doc, "publish")
+            ):
+                fail()
+        elif v != head:
+            self.need(actor, doc, "history")
+        return r
+
+    def read(self, actor, doc, v=None, *, download=False):
+        with self.cv:
+            r = self.version(actor, doc, v, download=download)
+            blob, version = r["blob"], r["id"]
+        data = self.store.read(blob)
+        with self.cv:
+            current = self.version(actor, doc, v, download=download)
+            if current["id"] != version:
+                fail(409, "Latest version changed during read")
+        return data
+
+    def history(self, actor, doc):
+        with self.cv:
+            self.need(actor, doc, "read", "history")
+            rows = self.db.execute(
+                "SELECT id,parent,source,author,kind,created FROM versions WHERE doc=? ORDER BY rowid DESC LIMIT 200",
+                (doc,),
+            )
+            return [
+                dict(r)
+                for r in rows
+                if r["kind"] != "draft"
+                or (r["author"] == actor and self.allowed(actor, doc, "edit"))
+                or self.allowed(actor, doc, "publish")
+            ]
+
+    def review(self, actor, doc, draft, nonce):
+        with self.tx():
+            self.need(actor, doc, "read", "publish")
+            r = self.version(actor, doc, draft)
+            if r["kind"] != "draft":
+                fail()
+
+            def save():
+                self.db.execute(
+                    "INSERT OR IGNORE INTO reviews VALUES(?,?,?)",
+                    (draft, actor, self.now()),
+                )
+                self.event("review", doc, actor)
+                return {"reviewed": draft}
+
+            return self.remember(actor, "review", nonce, [doc, draft], save)
+
+    def publish(self, actor, doc, v, expected, nonce, *, restore=False):
+        with self.cv:
+            self.need(actor, doc, "read", "publish")
+            if restore:
+                self.need(actor, doc, "history")
+            r = self.version(actor, doc, v)
+        # Verify immutable bytes before entering the DB transaction.
+        self.store.read(r["blob"])
+        with self.tx():
+            self.need(actor, doc, "read", "publish")
+            if restore:
+                self.need(actor, doc, "history")
+            r = self.version(actor, doc, v)
+
+            def save():
+                head = self.one("SELECT head FROM docs WHERE id=?", (doc,))[0]
+                if head != expected or (not restore and r["parent"] != head):
+                    fail(409, "Formal head changed")
+                if restore and r["kind"] == "draft":
+                    fail(409, "Restore requires a published version")
+                if not restore and (
+                    r["kind"] != "draft"
+                    or not self.one("SELECT 1 FROM reviews WHERE draft=?", (v,))
+                ):
+                    fail(409, "Review required")
+                new = key()
+                self.db.execute(
+                    "INSERT INTO versions VALUES(?,?,?,?,?,?,?,?,?)",
+                    (
+                        new,
+                        doc,
+                        head,
+                        v,
+                        actor,
+                        "restore" if restore else "published",
+                        r["blob"],
+                        r["bytes"],
+                        self.now(),
+                    ),
+                )
+                self.db.execute("UPDATE docs SET head=? WHERE id=?", (new, doc))
+                e = self.event("publish", doc, actor)
+                self.reconcile(doc, e)
+                return {"version": new}
+
+            return self.remember(
+                actor,
+                "restore" if restore else "publish",
+                nonce,
+                [doc, v, expected],
+                save,
+            )
+
+    def diff(self, actor, doc, left, right):
+        a = self.read(actor, doc, left)
+        b = self.read(actor, doc, right)
+        try:
+            if b"\x00" in a + b:
+                raise UnicodeError()
+            result = {
+                "type": "text",
+                "lines": list(
+                    difflib.unified_diff(
+                        a.decode().splitlines()[:300],
+                        b.decode().splitlines()[:300],
+                        n=2,
+                    )
+                )[:300],
+                "limited": True,
+            }
+        except UnicodeError:
+            result = {"type": "binary", "equal": a == b}
+        with self.cv:
+            self.version(actor, doc, left)
+            self.version(actor, doc, right)
+        return result
+
+    def collect_orphans(self, grace=3600):
+        if finite(grace) < 60:
+            fail(400, "Minimum grace is 60 seconds")
+        with self.store.lock, self.cv:
+            keep = {r[0] for r in self.db.execute("SELECT DISTINCT blob FROM versions")}
+            removed = 0
+            for directory in (self.store.objects, self.store.staging):
+                for path in directory.iterdir():
+                    if (
+                        path.name not in keep
+                        and time.time() - path.lstat().st_mtime >= grace
+                    ):
+                        path.unlink()
+                        removed += 1
+            return removed

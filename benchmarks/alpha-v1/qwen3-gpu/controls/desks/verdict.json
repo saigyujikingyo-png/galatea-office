@@ -1,0 +1,129 @@
+{
+  "engine": "office-resident-qwen3-8b-nvfp4-v1",
+  "model_calls_observed_first_text": 5,
+  "checks": {
+    "unconfirmed_does_not_wake": true,
+    "inflight_rebased": true,
+    "correction_links_original": true,
+    "both_desks_received": true,
+    "addressed_outputs_only": true,
+    "reopen_delivers_pending_promise": true
+  },
+  "office_answer_checks": {
+    "sales_after_inflight_update": true,
+    "sales_correction": true,
+    "after_restart": true
+  },
+  "first_content_packets": [
+    {
+      "task": 1,
+      "version": 4,
+      "first_text": "2",
+      "host_monotonic_ns": 1749409330350527
+    },
+    {
+      "task": 1,
+      "version": 5,
+      "first_text": "2",
+      "host_monotonic_ns": 1749409356044497
+    },
+    {
+      "task": 1,
+      "version": 6,
+      "first_text": "2",
+      "host_monotonic_ns": 1749409670106992
+    },
+    {
+      "task": 2,
+      "version": 1,
+      "first_text": "2",
+      "host_monotonic_ns": 1749409693442001
+    },
+    {
+      "task": 3,
+      "version": 3,
+      "first_text": "2",
+      "host_monotonic_ns": 1749410118644481
+    }
+  ],
+  "sales_messages": [
+    {
+      "id": 1,
+      "task": 1,
+      "owner": "sales",
+      "version": 5,
+      "kind": "answer",
+      "replaces": null,
+      "text": "2026-12-07|18",
+      "evidence": [
+        5,
+        1
+      ]
+    },
+    {
+      "id": 2,
+      "task": 1,
+      "owner": "sales",
+      "version": 6,
+      "kind": "correction",
+      "replaces": 1,
+      "text": "2026-12-11|18",
+      "evidence": [
+        6,
+        1
+      ]
+    }
+  ],
+  "procurement_messages": [
+    {
+      "id": 3,
+      "task": 2,
+      "owner": "procurement",
+      "version": 1,
+      "kind": "answer",
+      "replaces": null,
+      "text": "2026-12-11|18",
+      "evidence": [
+        3,
+        6,
+        1
+      ]
+    }
+  ],
+  "after_reopen": [
+    {
+      "id": 4,
+      "task": 3,
+      "owner": "sales",
+      "version": 3,
+      "kind": "answer",
+      "replaces": null,
+      "text": "2026-12-15|25",
+      "evidence": [
+        8,
+        7
+      ]
+    }
+  ],
+  "inflight_attempts": [
+    {
+      "version": 4,
+      "state": "obsolete",
+      "evidence": [
+        4,
+        1
+      ],
+      "detail": "Obsolete: Stopped at step boundary"
+    },
+    {
+      "version": 5,
+      "state": "published",
+      "evidence": [
+        5,
+        1
+      ],
+      "detail": ""
+    }
+  ],
+  "midstream_condition": "First returned content deliberately held at the central receiver until the new event committed."
+}

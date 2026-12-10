@@ -1,0 +1,117 @@
+{
+  "revision": "b5e5f103d0413640b83981af5b9cb932fd0e6d53",
+  "model_forward_count": 0,
+  "native": "Qwen4Tokenizer",
+  "compatibility": "PreTrainedTokenizerFast",
+  "packages": {
+    "transformers": "4.57.6",
+    "tokenizers": "0.22.1",
+    "tiktoken": "0.12.0",
+    "blobfile": "3.0.0"
+  },
+  "rows": [
+    {
+      "case": 0,
+      "literal": false,
+      "native_sha256": "2833b0eb71b9018a842798d51a6219501c5c463cdc52e421872e1bd91f9ecfbb",
+      "compat_sha256": "2833b0eb71b9018a842798d51a6219501c5c463cdc52e421872e1bd91f9ecfbb",
+      "native_tokens": 176,
+      "compat_tokens": 176,
+      "same": true,
+      "no_control_in_data": true,
+      "role_envelope": true,
+      "roles": [
+        "system",
+        "system",
+        "user",
+        "assistant"
+      ]
+    },
+    {
+      "case": 0,
+      "literal": true,
+      "native_sha256": "d4bc7c6e23590ea561f3b8f6a9f3c16f9d57c0d56908f58e76a9327200dead73",
+      "compat_sha256": "d4bc7c6e23590ea561f3b8f6a9f3c16f9d57c0d56908f58e76a9327200dead73",
+      "native_tokens": 236,
+      "compat_tokens": 236,
+      "same": true,
+      "no_control_in_data": true,
+      "role_envelope": true,
+      "roles": [
+        "system",
+        "system",
+        "user",
+        "assistant"
+      ]
+    },
+    {
+      "case": 1,
+      "literal": false,
+      "native_sha256": "1e5edda90b072ca0f191382a7d3b18d27cc73729c9227179795ac2b3e71c7b76",
+      "compat_sha256": "1e5edda90b072ca0f191382a7d3b18d27cc73729c9227179795ac2b3e71c7b76",
+      "native_tokens": 152,
+      "compat_tokens": 152,
+      "same": true,
+      "no_control_in_data": true,
+      "role_envelope": true,
+      "roles": [
+        "system",
+        "system",
+        "user",
+        "assistant"
+      ]
+    },
+    {
+      "case": 1,
+      "literal": true,
+      "native_sha256": "b5219bae073d30181472c11da0daff13dcc7a72e26fb0cdb1399abd4223f89cf",
+      "compat_sha256": "b5219bae073d30181472c11da0daff13dcc7a72e26fb0cdb1399abd4223f89cf",
+      "native_tokens": 212,
+      "compat_tokens": 212,
+      "same": true,
+      "no_control_in_data": true,
+      "role_envelope": true,
+      "roles": [
+        "system",
+        "system",
+        "user",
+        "assistant"
+      ]
+    },
+    {
+      "case": 2,
+      "literal": false,
+      "native_sha256": "8a161b5ffa60e8037f51b02fe400f6c4e07954c665feb67f31d9e0ba5cc65195",
+      "compat_sha256": "8a161b5ffa60e8037f51b02fe400f6c4e07954c665feb67f31d9e0ba5cc65195",
+      "native_tokens": 162,
+      "compat_tokens": 162,
+      "same": true,
+      "no_control_in_data": true,
+      "role_envelope": true,
+      "roles": [
+        "system",
+        "system",
+        "user",
+        "assistant"
+      ]
+    },
+    {
+      "case": 2,
+      "literal": true,
+      "native_sha256": "5ffc2ca54347793d2242ea69bf834bc76cc93e2915e2c58c9dba69b800ef3648",
+      "compat_sha256": "5ffc2ca54347793d2242ea69bf834bc76cc93e2915e2c58c9dba69b800ef3648",
+      "native_tokens": 222,
+      "compat_tokens": 222,
+      "same": true,
+      "no_control_in_data": true,
+      "role_envelope": true,
+      "roles": [
+        "system",
+        "system",
+        "user",
+        "assistant"
+      ]
+    }
+  ],
+  "status": "PASS"
+}

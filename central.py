@@ -119,6 +119,7 @@ class Central:
             raise ValueError("workers must be in 1..16")
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
+        existing = path.exists() and path.stat().st_size > 0
         self.cv = threading.Condition()
         self.stopping = False
         self.engine = engine
@@ -133,13 +134,18 @@ class Central:
             tables = db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchone()
             if app != 0x47434F31 and (app != 0 or tables):
                 raise ValueError("This database belongs to another application")
+            version = db.execute("PRAGMA user_version").fetchone()[0]
+            if version > (1 if hasattr(self, "_install_alpha") else 0):
+                raise ValueError("Unsupported database version for this service")
             db.execute("PRAGMA application_id=0x47434F31")
             db.commit()
             db.execute("PRAGMA foreign_keys=ON")
             db.executescript(SCHEMA)
+            if hasattr(self, "_install_alpha"):
+                self._install_alpha(path, existing)
             with db:
                 db.execute("INSERT OR IGNORE INTO settings VALUES('engine',?)", (engine.name,))
-                if db.execute("SELECT value FROM settings WHERE name='engine'").fetchone()[0] != engine.name:
+                if not hasattr(self, "_install_alpha") and db.execute("SELECT value FROM settings WHERE name='engine'").fetchone()[0] != engine.name:
                     raise ValueError("This data directory is bound to a different backend or model ID")
                 db.execute("UPDATE attempts SET state='abandoned_restart' WHERE state='running'")
                 db.execute("UPDATE tasks SET state='queued' WHERE state='running'")
@@ -187,6 +193,8 @@ class Central:
                 if old:
                     if old["body"] != body:
                         raise Rejected(409, "This command ID already belongs to a different payload")
+                    self._signal_changes()
+                    self.cv.notify_all()
                     return json.loads(old["reply"])
                 if data["op"] == "say":
                     reply = self._say(actor, data)
@@ -209,18 +217,15 @@ class Central:
                     reply = {"task": task, "closed": True}
                 self.db.execute("INSERT INTO commands VALUES(?,?,?,?)",
                                 (actor, data["id"], body, encode(reply)))
-            # The transaction is committed. Only the at-most-workers live claims
-            # need readback. Failed writes and replayed command IDs never signal.
-            if self.native_claims and data["op"] in {"say", "close"}:
-                ids = tuple(self.native_claims)
-                placeholders = ",".join("?" for _ in ids)
-                changed = self.db.execute(f"SELECT id,state,version FROM tasks WHERE id IN ({placeholders})", ids)
-                for task_id, state, version in changed:
-                    claimed, revoked = self.native_claims[task_id]
-                    if state != "running" or version != claimed:
-                        revoked.revoke("close" if state == "closed" else "revision")
+            self._signal_changes()
             self.cv.notify_all()
             return reply
+
+    def _signal_changes(self):
+        for task_id, (claimed, revoked) in tuple(self.native_claims.items()):
+            row = self.db.execute("SELECT state,version FROM tasks WHERE id=?", (task_id,)).fetchone()
+            if row is None or row[0] != "running" or row[1] != claimed:
+                revoked.revoke("close" if row and row[0] == "closed" else "revision")
 
     def _say(self, actor, data):
         audience = "team" if data["scope"] == "team" else actor
@@ -264,9 +269,16 @@ class Central:
         with self.cv:
             while not self.stopping:
                 with self.db:
+                    if hasattr(self, "_tick"):
+                        self._tick()
                     row = self.db.execute("SELECT * FROM tasks WHERE state='queued' ORDER BY id LIMIT 1").fetchone()
                     if row:
                         task = dict(row)
+                        if hasattr(self, "_claim_doc") and self.one("SELECT 1 FROM work WHERE task=?", (task["id"],)):
+                            run = self._claim_doc(task)
+                            if run is not None:
+                                return run
+                            continue
                         topics = [r[0] for r in self.db.execute(
                             "SELECT topic FROM interests WHERE task=? ORDER BY topic", (task["id"],))]
                         facts = self._facts(task["owner"], task["subject"], topics)
@@ -290,7 +302,7 @@ class Central:
                             self.native_claims[task["id"]] = (task["version"], revoked)
                             run["_revoked"] = revoked
                         return run
-                self.cv.wait()
+                self.cv.wait(timeout=.2)
             return None
 
     def _withdraw_if_answered(self, task, facts):
@@ -304,16 +316,21 @@ class Central:
                              encode([f["id"] for f in facts])))
 
     def _current(self, run):
-        if "_revoked" in run:
-            return not run["_revoked"].is_set()
+        if "_revoked" in run and run["_revoked"].is_set():
+            return False
         with self.cv:
             row = self.db.execute("SELECT state,version FROM tasks WHERE id=?", (run["id"],)).fetchone()
-            return not self.stopping and row["state"] == "running" and row["version"] == run["version"]
+            return (not self.stopping and row["state"] == "running" and row["version"] == run["version"]
+                    and ("_doc" not in run or self._valid_doc(run)))
 
     def _finish(self, run, answer, error):
         with self.cv:
             self.native_claims.pop(run["id"], None)
             with self.db:
+                if "_doc" in run:
+                    self._finish_doc(run, answer, error)
+                    self.cv.notify_all()
+                    return
                 row = self.db.execute("SELECT state,version FROM tasks WHERE id=?", (run["id"],)).fetchone()
                 if row["state"] == "closed":
                     outcome = "closed"
@@ -341,6 +358,8 @@ class Central:
             if run is None:
                 return
             try:
+                if "_doc" in run:
+                    self._materialize(run)
                 answer = self.engine.generate(run, lambda: self._current(run))
                 if not isinstance(answer, str) or not answer.strip() or len(answer) > 32000:
                     raise ValueError("empty or oversized model output")

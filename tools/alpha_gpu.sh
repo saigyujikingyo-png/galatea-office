@@ -4,6 +4,7 @@ set -eu
 model=$(realpath "${1:?model directory}")
 out=$(realpath -m "${2:?new output directory}")
 src=$(cd "$(dirname "$0")/.." && pwd)
+case "${3:-all}" in all|--legacy-probes) ;; *) echo "Expected all or --legacy-probes" >&2; exit 2;; esac
 image=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["vllm_image"])' "$src/model-lock.json")
 docker image inspect "$image" >/dev/null
 python3 -B "$src/blackwell.py" check "$model" >/dev/null
@@ -25,11 +26,16 @@ run() {
   set -e
   printf '%s\t%d\n' "$suite" "$rc" >> "$out/status.tsv"
 }
+if test "${3:-all}" = --legacy-probes; then
+  run prefix qa_locked_service.py --model /model --out /evidence/prefix --task prefix
+  run kernels qa_locked_service.py --model /model --out /evidence/kernels --task kernels
+else
 run controls verify_engine.py --model /model --out /evidence/controls
 run private qa_private_gpu.py --model /model --out /evidence/private
 run paired qa_locked_service.py --model /model --out /evidence/http
 run timing verify_engine_latency.py --model /model --out /evidence/timing
 if test -f "$out/controls/result.json" && test -f "$out/timing/result.json"; then
   run summary tools/summarize_engine.py --controls /evidence/controls --timing /evidence/timing --out /evidence/summary.json
+fi
 fi
 awk -F '\t' 'NR>1 && $2!=0 {fail=1} END {exit fail}' "$out/status.tsv"

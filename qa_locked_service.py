@@ -1,4 +1,4 @@
-"""Run the inherited 12-pair HTTP experiment inside an isolated GPU container."""
+"""Run the six-pair HTTP or dedicated legacy fixture inside an isolated GPU container."""
 
 import argparse
 import json

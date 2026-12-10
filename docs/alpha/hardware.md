@@ -10,7 +10,10 @@ python3 -B blackwell.py check "$MODEL"
 IMAGE=$(python3 -c 'import json; print(json.load(open("model-lock.json"))["vllm_image"])')
 docker pull --platform linux/amd64 "$IMAGE"
 bash tools/alpha_gpu.sh "$MODEL" "$NEW_RESULT_DIR"
+bash tools/alpha_gpu.sh "$MODEL" "$NEW_LEGACY_RESULT_DIR" --legacy-probes
 ```
+
+The [independent GPU replay](../../benchmarks/alpha-v1/qwen3-gpu/README.md) completed on the workstation. Cache pressure lowered the revised request's observed first-token median from 28.930 to 22.228 ms. Whole-scenario median was 775.802 ms for stock and 782.001 ms for Office. The additional probes each start a fresh server. They preserve six true prompt-token receipts and the observed FP4 GEMM signatures for a separate single-request trace.
 
 The script uses one RTX PRO 4000, a locked read-only checkpoint and source tree, six CPU cores, private IPC and no external container network. It records the board, separate exit status per suite, first-position arrays, native page counts, comparative latency and per-request private results. The HTTP regression runs the server and clients on loopback inside the same container. The private profile has APC and physical leases disabled and exercises 1/2/4/8 submitted jobs through a single supervised child. Its exact-date gate, observed first text and completed response are distinct from per-kernel measurements.
 

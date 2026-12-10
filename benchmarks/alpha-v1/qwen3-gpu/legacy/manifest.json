@@ -1,0 +1,14 @@
+{
+  "source": "be3cc4d812e1c20f4578f292ddc5b2ee9d88dfc1",
+  "files_sha256": {
+    "board.csv": "8d42070ca40d17541a6cf10e37433197fa0b9255b3bc2e737e6c6122b3c54292",
+    "status.tsv": "c35c28bd3e97b16340a4fabcf19a2a7923a88a8de2b579d417c248fe4f5febd9",
+    "prefix/result.json": "7afcc514115cb664cac8275f1497c3c6421396f2b801e41d25e99142ca0394ce",
+    "prefix/supervision.json": "977402ab9468a7eb001f46a56da639dc42a504ca5374d33841f9d68b2dd1080b",
+    "kernels/supervision.json": "30830df8ae7fa6cd671a68351e982159debb3dc88c4d3e01b3acdabcc655b90b",
+    "kernels/result.json": "22931e5b7cb914de6d276bafca477b4fcc7f215de2258da5e753add6dc130bba",
+    "kernels/events.json.gz": "5b84b6ae7c38c537034fee032edda697fd6bf025fe1b5f5c5982ce9c57cf7a16"
+  },
+  "profile": "separate fresh isolated server for each test",
+  "kernel_export": "recorded symbol and duration for every positive-duration GPU kernel, grouped by source trace; host events and identifiers omitted"
+}

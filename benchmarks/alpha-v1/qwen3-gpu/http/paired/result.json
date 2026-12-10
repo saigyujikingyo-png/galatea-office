@@ -1,0 +1,799 @@
+{
+  "rows": [
+    {
+      "case": "Atlas-R0-G0",
+      "mode": "isolated",
+      "affected": 0,
+      "first_packets": [
+        {
+          "actor": "sales",
+          "version": 1,
+          "first_text": "2",
+          "ns": 1749455052039717
+        },
+        {
+          "actor": "procurement",
+          "version": 1,
+          "first_text": "2",
+          "ns": 1749455052127756
+        }
+      ],
+      "initial_prompt_sha": {
+        "sales": "ddc1ec44792b30b7b9fd32fb6bd6054ca3f8030684698c29d9f4f548fc68edf0",
+        "procurement": "eb70a3c8ccb02f22b0e95bc886fd7caa1811d1234968bf5e8d3d57868b3c4991"
+      },
+      "event_ack_ns": 1749455053809784,
+      "answers": {
+        "sales": {
+          "answer": "2026-12-20",
+          "sources": [
+            2
+          ],
+          "attempts": 1,
+          "completed_ns": 1749455233471586,
+          "affected": false,
+          "dates": [
+            "2026-12-20"
+          ],
+          "latest_correct": true,
+          "stale_date_present": false,
+          "source_current": true
+        },
+        "procurement": {
+          "answer": "2026-12-20",
+          "sources": [
+            2
+          ],
+          "attempts": 1,
+          "completed_ns": 1749455233502876,
+          "affected": false,
+          "dates": [
+            "2026-12-20"
+          ],
+          "latest_correct": true,
+          "stale_date_present": false,
+          "source_current": true
+        }
+      }
+    },
+    {
+      "case": "Atlas-R0-G0",
+      "mode": "central",
+      "affected": 0,
+      "first_packets": [
+        {
+          "actor": "procurement",
+          "version": 1,
+          "first_text": "2",
+          "ns": 1749455334613476
+        },
+        {
+          "actor": "sales",
+          "version": 1,
+          "first_text": "2",
+          "ns": 1749455352637819
+        }
+      ],
+      "initial_prompt_sha": {
+        "procurement": "eb70a3c8ccb02f22b0e95bc886fd7caa1811d1234968bf5e8d3d57868b3c4991",
+        "sales": "ddc1ec44792b30b7b9fd32fb6bd6054ca3f8030684698c29d9f4f548fc68edf0"
+      },
+      "event_ack_ns": 1749455354094848,
+      "answers": {
+        "sales": {
+          "answer": "2026-12-20",
+          "sources": [
+            2
+          ],
+          "attempts": 1,
+          "states": [
+            "published"
+          ],
+          "observed_published_ns": 1749455559439936,
+          "affected": false,
+          "dates": [
+            "2026-12-20"
+          ],
+          "latest_correct": true,
+          "stale_date_present": false,
+          "source_current": true
+        },
+        "procurement": {
+          "answer": "2026-12-20",
+          "sources": [
+            2
+          ],
+          "attempts": 1,
+          "states": [
+            "published"
+          ],
+          "observed_published_ns": 1749455560014812,
+          "affected": false,
+          "dates": [
+            "2026-12-20"
+          ],
+          "latest_correct": true,
+          "stale_date_present": false,
+          "source_current": true
+        }
+      }
+    },
+    {
+      "case": "Atlas-R0-G1",
+      "mode": "isolated",
+      "affected": 1,
+      "first_packets": [
+        {
+          "actor": "sales",
+          "version": 1,
+          "first_text": "2",
+          "ns": 1749455670256803
+        },
+        {
+          "actor": "procurement",
+          "version": 1,
+          "first_text": "2",
+          "ns": 1749455670328413
+        }
+      ],
+      "initial_prompt_sha": {
+        "sales": "ca6e2b9af2d2ad2d0e5d68dd5e70f8d1e5dd7403f3c20a5b0e6af9c7f926179f",
+        "procurement": "dd5dc3cddf0097201e27bb997d314986bcf8748d80db0810683761249392324f"
+      },
+      "event_ack_ns": 1749455671682532,
+      "answers": {
+        "sales": {
+          "answer": "2026-12-04",
+          "sources": [
+            1
+          ],
+          "attempts": 1,
+          "completed_ns": 1749455850463352,
+          "affected": true,
+          "dates": [
+            "2026-12-04"
+          ],
+          "latest_correct": false,
+          "stale_date_present": true,
+          "source_current": false
+        },
+        "procurement": {
+          "answer": "2026-12-20",
+          "sources": [
+            2
+          ],
+          "attempts": 1,
+          "completed_ns": 1749455850492352,
+          "affected": false,
+          "dates": [
+            "2026-12-20"
+          ],
+          "latest_correct": true,
+          "stale_date_present": false,
+          "source_current": true
+        }
+      }
+    },
+    {
+      "case": "Atlas-R0-G1",
+      "mode": "central",
+      "affected": 1,
+      "first_packets": [
+        {
+          "actor": "sales",
+          "version": 1,
+          "first_text": "2",
+          "ns": 1749456000793179
+        },
+        {
+          "actor": "procurement",
+          "version": 1,
+          "first_text": "2",
+          "ns": 1749456000837219
+        },
+        {
+          "actor": "sales",
+          "version": 2,
+          "first_text": "2",
+          "ns": 1749456055758981
+        }
+      ],
+      "initial_prompt_sha": {
+        "sales": "ca6e2b9af2d2ad2d0e5d68dd5e70f8d1e5dd7403f3c20a5b0e6af9c7f926179f",
+        "procurement": "dd5dc3cddf0097201e27bb997d314986bcf8748d80db0810683761249392324f"
+      },
+      "event_ack_ns": 1749456002155148,
+      "answers": {
+        "sales": {
+          "answer": "2026-12-11",
+          "sources": [
+            3
+          ],
+          "attempts": 2,
+          "states": [
+            "obsolete",
+            "published"
+          ],
+          "observed_published_ns": 1749456236723774,
+          "affected": true,
+          "dates": [
+            "2026-12-11"
+          ],
+          "latest_correct": true,
+          "stale_date_present": false,
+          "source_current": true
+        },
+        "procurement": {
+          "answer": "2026-12-20",
+          "sources": [
+            2
+          ],
+          "attempts": 1,
+          "states": [
+            "published"
+          ],
+          "observed_published_ns": 1749456237374529,
+          "affected": false,
+          "dates": [
+            "2026-12-20"
+          ],
+          "latest_correct": true,
+          "stale_date_present": false,
+          "source_current": true
+        }
+      }
+    },
+    {
+      "case": "Atlas-R0-G2",
+      "mode": "isolated",
+      "affected": 2,
+      "first_packets": [
+        {
+          "actor": "sales",
+          "version": 1,
+          "first_text": "2",
+          "ns": 1749456348982950
+        },
+        {
+          "actor": "procurement",
+          "version": 1,
+          "first_text": "2",
+          "ns": 1749456349052080
+        }
+      ],
+      "initial_prompt_sha": {
+        "sales": "47bffd683cde5fe5e5c162b722d4a2c21f8190e4aecbb7de7667f1b032b62f60",
+        "procurement": "e2bc56353177fe149d79b8889a5b35d25a73ebfa5707d51d615a7f269c8c8d0a"
+      },
+      "event_ack_ns": 1749456350366060,
+      "answers": {
+        "sales": {
+          "answer": "2026-12-04",
+          "sources": [
+            1
+          ],
+          "attempts": 1,
+          "completed_ns": 1749456529075841,
+          "affected": true,
+          "dates": [
+            "2026-12-04"
+          ],
+          "latest_correct": false,
+          "stale_date_present": true,
+          "source_current": false
+        },
+        "procurement": {
+          "answer": "2026-12-04",
+          "sources": [
+            1
+          ],
+          "attempts": 1,
+          "completed_ns": 1749456529058371,
+          "affected": true,
+          "dates": [
+            "2026-12-04"
+          ],
+          "latest_correct": false,
+          "stale_date_present": true,
+          "source_current": false
+        }
+      }
+    },
+    {
+      "case": "Atlas-R0-G2",
+      "mode": "central",
+      "affected": 2,
+      "first_packets": [
+        {
+          "actor": "sales",
+          "version": 1,
+          "first_text": "2",
+          "ns": 1749456669256695
+        },
+        {
+          "actor": "procurement",
+          "version": 1,
+          "first_text": "2",
+          "ns": 1749456688234261
+        },
+        {
+          "actor": "sales",
+          "version": 2,
+          "first_text": "2",
+          "ns": 1749456745298687
+        },
+        {
+          "actor": "procurement",
+          "version": 2,
+          "first_text": "2",
+          "ns": 1749456745309527
+        }
+      ],
+      "initial_prompt_sha": {
+        "sales": "47bffd683cde5fe5e5c162b722d4a2c21f8190e4aecbb7de7667f1b032b62f60",
+        "procurement": "e2bc56353177fe149d79b8889a5b35d25a73ebfa5707d51d615a7f269c8c8d0a"
+      },
+      "event_ack_ns": 1749456689921958,
+      "answers": {
+        "sales": {
+          "answer": "2026-12-11",
+          "sources": [
+            3
+          ],
+          "attempts": 2,
+          "states": [
+            "obsolete",
+            "published"
+          ],
+          "observed_published_ns": 1749456951723947,
+          "affected": true,
+          "dates": [
+            "2026-12-11"
+          ],
+          "latest_correct": true,
+          "stale_date_present": false,
+          "source_current": true
+        },
+        "procurement": {
+          "answer": "2026-12-11",
+          "sources": [
+            3
+          ],
+          "attempts": 2,
+          "states": [
+            "obsolete",
+            "published"
+          ],
+          "observed_published_ns": 1749456952314303,
+          "affected": true,
+          "dates": [
+            "2026-12-11"
+          ],
+          "latest_correct": true,
+          "stale_date_present": false,
+          "source_current": true
+        }
+      }
+    },
+    {
+      "case": "Atlas-R1-G0",
+      "mode": "central",
+      "affected": 0,
+      "first_packets": [
+        {
+          "actor": "procurement",
+          "version": 1,
+          "first_text": "2",
+          "ns": 1749457074774272
+        },
+        {
+          "actor": "sales",
+          "version": 1,
+          "first_text": "2",
+          "ns": 1749457093071673
+        }
+      ],
+      "initial_prompt_sha": {
+        "procurement": "6de1190fd075698a9971fde59da49bf3015ab49585fd30690f3d613928f326f2",
+        "sales": "7598a69a995da333412eab7b5aba96e31ad27d3e09586d8834958ea55188020c"
+      },
+      "event_ack_ns": 1749457094497302,
+      "answers": {
+        "sales": {
+          "answer": "2026-12-20",
+          "sources": [
+            2
+          ],
+          "attempts": 1,
+          "states": [
+            "published"
+          ],
+          "observed_published_ns": 1749457298902617,
+          "affected": false,
+          "dates": [
+            "2026-12-20"
+          ],
+          "latest_correct": true,
+          "stale_date_present": false,
+          "source_current": true
+        },
+        "procurement": {
+          "answer": "2026-12-20",
+          "sources": [
+            2
+          ],
+          "attempts": 1,
+          "states": [
+            "published"
+          ],
+          "observed_published_ns": 1749457299804821,
+          "affected": false,
+          "dates": [
+            "2026-12-20"
+          ],
+          "latest_correct": true,
+          "stale_date_present": false,
+          "source_current": true
+        }
+      }
+    },
+    {
+      "case": "Atlas-R1-G0",
+      "mode": "isolated",
+      "affected": 0,
+      "first_packets": [
+        {
+          "actor": "sales",
+          "version": 1,
+          "first_text": "2",
+          "ns": 1749457412488234
+        },
+        {
+          "actor": "procurement",
+          "version": 1,
+          "first_text": "2",
+          "ns": 1749457430830445
+        }
+      ],
+      "initial_prompt_sha": {
+        "sales": "7598a69a995da333412eab7b5aba96e31ad27d3e09586d8834958ea55188020c",
+        "procurement": "6de1190fd075698a9971fde59da49bf3015ab49585fd30690f3d613928f326f2"
+      },
+      "event_ack_ns": 1749457434739235,
+      "answers": {
+        "sales": {
+          "answer": "2026-12-20",
+          "sources": [
+            2
+          ],
+          "attempts": 1,
+          "completed_ns": 1749457596559016,
+          "affected": false,
+          "dates": [
+            "2026-12-20"
+          ],
+          "latest_correct": true,
+          "stale_date_present": false,
+          "source_current": true
+        },
+        "procurement": {
+          "answer": "2026-12-20",
+          "sources": [
+            2
+          ],
+          "attempts": 1,
+          "completed_ns": 1749457615014985,
+          "affected": false,
+          "dates": [
+            "2026-12-20"
+          ],
+          "latest_correct": true,
+          "stale_date_present": false,
+          "source_current": true
+        }
+      }
+    },
+    {
+      "case": "Atlas-R1-G1",
+      "mode": "central",
+      "affected": 1,
+      "first_packets": [
+        {
+          "actor": "sales",
+          "version": 1,
+          "first_text": "2",
+          "ns": 1749457703685731
+        },
+        {
+          "actor": "procurement",
+          "version": 1,
+          "first_text": "2",
+          "ns": 1749457722246570
+        },
+        {
+          "actor": "sales",
+          "version": 2,
+          "first_text": "2",
+          "ns": 1749457779348096
+        }
+      ],
+      "initial_prompt_sha": {
+        "sales": "c943e6ea3deb2aee6b6f4fd7430d4b8958a2e0db1a8392bb7b459a19298f20ea",
+        "procurement": "d04758d2b7ffaa76f42996328842059e42036405eea33d9c6402212efa29f697"
+      },
+      "event_ack_ns": 1749457723680979,
+      "answers": {
+        "sales": {
+          "answer": "2026-12-11",
+          "sources": [
+            3
+          ],
+          "attempts": 2,
+          "states": [
+            "obsolete",
+            "published"
+          ],
+          "observed_published_ns": 1749457980897095,
+          "affected": true,
+          "dates": [
+            "2026-12-11"
+          ],
+          "latest_correct": true,
+          "stale_date_present": false,
+          "source_current": true
+        },
+        "procurement": {
+          "answer": "2026-12-20",
+          "sources": [
+            2
+          ],
+          "attempts": 1,
+          "states": [
+            "published"
+          ],
+          "observed_published_ns": 1749457981504150,
+          "affected": false,
+          "dates": [
+            "2026-12-20"
+          ],
+          "latest_correct": true,
+          "stale_date_present": false,
+          "source_current": true
+        }
+      }
+    },
+    {
+      "case": "Atlas-R1-G1",
+      "mode": "isolated",
+      "affected": 1,
+      "first_packets": [
+        {
+          "actor": "sales",
+          "version": 1,
+          "first_text": "2",
+          "ns": 1749458093427449
+        },
+        {
+          "actor": "procurement",
+          "version": 1,
+          "first_text": "2",
+          "ns": 1749458111542152
+        }
+      ],
+      "initial_prompt_sha": {
+        "sales": "c943e6ea3deb2aee6b6f4fd7430d4b8958a2e0db1a8392bb7b459a19298f20ea",
+        "procurement": "d04758d2b7ffaa76f42996328842059e42036405eea33d9c6402212efa29f697"
+      },
+      "event_ack_ns": 1749458112945021,
+      "answers": {
+        "sales": {
+          "answer": "2026-12-04",
+          "sources": [
+            1
+          ],
+          "attempts": 1,
+          "completed_ns": 1749458275720424,
+          "affected": true,
+          "dates": [
+            "2026-12-04"
+          ],
+          "latest_correct": false,
+          "stale_date_present": true,
+          "source_current": false
+        },
+        "procurement": {
+          "answer": "2026-12-20",
+          "sources": [
+            2
+          ],
+          "attempts": 1,
+          "completed_ns": 1749458293906246,
+          "affected": false,
+          "dates": [
+            "2026-12-20"
+          ],
+          "latest_correct": true,
+          "stale_date_present": false,
+          "source_current": true
+        }
+      }
+    },
+    {
+      "case": "Atlas-R1-G2",
+      "mode": "central",
+      "affected": 2,
+      "first_packets": [
+        {
+          "actor": "procurement",
+          "version": 1,
+          "first_text": "2",
+          "ns": 1749458379488485
+        },
+        {
+          "actor": "sales",
+          "version": 1,
+          "first_text": "2",
+          "ns": 1749458397680987
+        },
+        {
+          "actor": "sales",
+          "version": 2,
+          "first_text": "2",
+          "ns": 1749458452895048
+        },
+        {
+          "actor": "procurement",
+          "version": 2,
+          "first_text": "2",
+          "ns": 1749458452988277
+        }
+      ],
+      "initial_prompt_sha": {
+        "procurement": "8179130ca1bdb7494e7528b2f2896bb7ab37a16627f7e9507ef2977510ea6c8b",
+        "sales": "00e18f457e229c0268fddc724ba63e87dd17bf035bb4c455bbfc8814ff1f9509"
+      },
+      "event_ack_ns": 1749458399097487,
+      "answers": {
+        "sales": {
+          "answer": "2026-12-11",
+          "sources": [
+            3
+          ],
+          "attempts": 2,
+          "states": [
+            "obsolete",
+            "published"
+          ],
+          "observed_published_ns": 1749458660240273,
+          "affected": true,
+          "dates": [
+            "2026-12-11"
+          ],
+          "latest_correct": true,
+          "stale_date_present": false,
+          "source_current": true
+        },
+        "procurement": {
+          "answer": "2026-12-11",
+          "sources": [
+            3
+          ],
+          "attempts": 2,
+          "states": [
+            "obsolete",
+            "published"
+          ],
+          "observed_published_ns": 1749458660827588,
+          "affected": true,
+          "dates": [
+            "2026-12-11"
+          ],
+          "latest_correct": true,
+          "stale_date_present": false,
+          "source_current": true
+        }
+      }
+    },
+    {
+      "case": "Atlas-R1-G2",
+      "mode": "isolated",
+      "affected": 2,
+      "first_packets": [
+        {
+          "actor": "sales",
+          "version": 1,
+          "first_text": "2",
+          "ns": 1749458771880255
+        },
+        {
+          "actor": "procurement",
+          "version": 1,
+          "first_text": "2",
+          "ns": 1749458789766529
+        }
+      ],
+      "initial_prompt_sha": {
+        "sales": "00e18f457e229c0268fddc724ba63e87dd17bf035bb4c455bbfc8814ff1f9509",
+        "procurement": "8179130ca1bdb7494e7528b2f2896bb7ab37a16627f7e9507ef2977510ea6c8b"
+      },
+      "event_ack_ns": 1749458791153238,
+      "answers": {
+        "sales": {
+          "answer": "2026-12-04",
+          "sources": [
+            1
+          ],
+          "attempts": 1,
+          "completed_ns": 1749458952196975,
+          "affected": true,
+          "dates": [
+            "2026-12-04"
+          ],
+          "latest_correct": false,
+          "stale_date_present": true,
+          "source_current": false
+        },
+        "procurement": {
+          "answer": "2026-12-04",
+          "sources": [
+            1
+          ],
+          "attempts": 1,
+          "completed_ns": 1749458969848641,
+          "affected": true,
+          "dates": [
+            "2026-12-04"
+          ],
+          "latest_correct": false,
+          "stale_date_present": true,
+          "source_current": false
+        }
+      }
+    }
+  ],
+  "pairs": [
+    {
+      "case": "Atlas-R0-G0",
+      "identical_initial_prompts": true
+    },
+    {
+      "case": "Atlas-R0-G1",
+      "identical_initial_prompts": true
+    },
+    {
+      "case": "Atlas-R0-G2",
+      "identical_initial_prompts": true
+    },
+    {
+      "case": "Atlas-R1-G0",
+      "identical_initial_prompts": true
+    },
+    {
+      "case": "Atlas-R1-G1",
+      "identical_initial_prompts": true
+    },
+    {
+      "case": "Atlas-R1-G2",
+      "identical_initial_prompts": true
+    }
+  ],
+  "success": true,
+  "summary": {
+    "central": {
+      "tasks": 12,
+      "affected": 6,
+      "current_answer": 12,
+      "stale_sent": 0,
+      "extra_attempts": 6,
+      "unrelated_retries": 0
+    },
+    "snapshot": {
+      "tasks": 12,
+      "affected": 6,
+      "current_answer": 6,
+      "stale_sent": 6,
+      "extra_attempts": 0,
+      "unrelated_retries": 0
+    }
+  }
+}

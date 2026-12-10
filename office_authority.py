@@ -1,12 +1,11 @@
 """Authenticated Alpha extends Central's tasks, attempts and mail; no parallel writer."""
+
 import json
-import os
 import time
-from pathlib import Path
 
 from central import Central, Obsolete, RevisionSignal, encode, ident, integer
 from inference import Extractive
-from office_files import Files, fail, finite, key, scalar, sha
+from office_files import Files, fail, finite, scalar, sha
 from office_schema import migrate
 from office_storage import Objects, private_dir
 from office_tools import Tools
@@ -14,221 +13,425 @@ from office_tools import Tools
 
 class Offline:
     name = "off"
+
     def generate(self, run, current):
         raise RuntimeError("Model disabled")
 
 
 class Office(Files, Tools, Central):
-    def __init__(self, directory, engine=None, workers=2, *, clock=time.time, fault=lambda point: None):
+    def __init__(
+        self,
+        directory,
+        engine=None,
+        workers=2,
+        *,
+        clock=time.time,
+        fault=lambda point: None,
+    ):
         root = private_dir(directory)
         if (root / "RESTORE-FENCED").exists():
             raise ValueError("Offline restore requires policy reconciliation")
         ledger = root / "ledger.sqlite"
         if ledger.is_symlink():
             raise ValueError("Unsafe database path")
-        self.now, self.fault, self.next_tick = clock, fault, 0.
+        self.now, self.fault, self.next_tick = clock, fault, 0.0
         self.store = Objects(root, fault)
+        self.last_actor = ""
         super().__init__(ledger, engine or Extractive(), workers)
 
     def _install_alpha(self, path, existing):
         migrate(self.db, path, existing)
         # An ambiguous send is never reissued after owner restart.
         with self.db:
-            self.db.execute("UPDATE proposals SET state='unknown' WHERE state='inflight'")
+            self.db.execute(
+                "UPDATE proposals SET state='unknown' WHERE state='inflight'"
+            )
 
     def _signature(self, actor, doc, selector, pinned, topics):
         if not self.allowed(actor, doc, "read"):
             return "blocked", None, []
-        head = self.one("SELECT head FROM docs WHERE id=?",(doc,))[0]
+        head = self.one("SELECT head FROM docs WHERE id=?", (doc,))[0]
         v = head if selector == "latest" else pinned
-        if v and v != head and not self.allowed(actor,doc,"history"):
+        if v and v != head and not self.allowed(actor, doc, "history"):
             return "blocked", None, []
-        facts=[]
+        facts = []
         for topic in topics:
-            r=self.one("SELECT id,topic,author,text FROM events WHERE subject=? AND topic=? AND audience='office' ORDER BY id DESC LIMIT 1",(doc,topic))
+            r = self.one(
+                "SELECT id,topic,author,text FROM events WHERE subject=? AND topic=? AND audience='office' ORDER BY id DESC LIMIT 1",
+                (doc, topic),
+            )
             if not r:
-                return "waiting",None,[]
-            facts.append(dict(r,audience="private"))
+                return "waiting", None, []
+            facts.append(dict(r, audience="private"))
         if not v:
-            return "waiting",None,[]
-        return sha(encode([v,[f["id"] for f in facts]]).encode()),v,facts
+            return "waiting", None, []
+        return sha(encode([v, [f["id"] for f in facts]]).encode()), v, facts
 
     def _work_info(self, task):
-        w=self.one("SELECT t.owner,t.state,t.version,t.subject,w.* FROM work w JOIN tasks t ON w.task=t.id WHERE w.task=?",(task,))
-        topics=[r[0] for r in self.db.execute("SELECT topic FROM interests WHERE task=? ORDER BY topic",(task,))]
-        return w,topics
+        w = self.one(
+            "SELECT t.owner,t.state,t.version,t.subject,w.* FROM work w JOIN tasks t ON w.task=t.id WHERE w.task=?",
+            (task,),
+        )
+        topics = [
+            r[0]
+            for r in self.db.execute(
+                "SELECT topic FROM interests WHERE task=? ORDER BY topic", (task,)
+            )
+        ]
+        return w, topics
 
-    def reconcile(self,doc,event,owner=None):
-        rows=list(self.db.execute("""SELECT w.task FROM work w JOIN tasks t ON t.id=w.task
-        WHERE w.doc=? AND t.state NOT IN ('closed','expired','exhausted') AND (? IS NULL OR t.owner=?)""",(doc,owner,owner)))
-        for task, in rows:
-            self._refresh(task,event)
+    def reconcile(self, doc, event, owner=None):
+        rows = list(
+            self.db.execute(
+                """SELECT w.task FROM work w JOIN tasks t ON t.id=w.task
+        WHERE w.doc=? AND t.state NOT IN ('closed','expired','exhausted') AND (? IS NULL OR t.owner=?)""",
+                (doc, owner, owner),
+            )
+        )
+        for (task,) in rows:
+            self._refresh(task, event)
 
-    def _refresh(self,task,event):
-        w,topics=self._work_info(task)
-        if w["state"] in ("closed","expired","exhausted"):
+    def _refresh(self, task, event):
+        w, topics = self._work_info(task)
+        if w["state"] in ("closed", "expired", "exhausted"):
             return
-        sig,_,_=self._signature(w["owner"],w["doc"],w["selector"],w["pinned"],topics)
-        if self.now()>=w["deadline"]:
-            sig="expired"
-        if sig!=w["last_sig"]:
-            state=sig if sig in ("blocked","waiting","expired") else "queued"
+        sig, _, _ = self._signature(
+            w["owner"], w["doc"], w["selector"], w["pinned"], topics
+        )
+        if self.now() >= w["deadline"]:
+            sig = "expired"
+        if sig != w["last_sig"]:
+            state = sig if sig in ("blocked", "waiting", "expired") else "queued"
             # Keep the single running owner until its fenced attempt returns.
-            next_state="running" if w["state"]=="running" and state!="expired" else state
-            self.db.execute("UPDATE tasks SET version=version+1,state=? WHERE id=?",(next_state,task))
-            self.db.execute("UPDATE work SET last_sig=?,reason=?,cursor=? WHERE task=?",(sig,state,event,task))
+            next_state = (
+                "running" if w["state"] == "running" and state != "expired" else state
+            )
+            self.db.execute(
+                "UPDATE tasks SET version=version+1,state=? WHERE id=?",
+                (next_state, task),
+            )
+            self.db.execute(
+                "UPDATE work SET last_sig=?,reason=?,cursor=? WHERE task=?",
+                (sig, state, event, task),
+            )
             if task in self.native_claims:
                 self.native_claims[task][1].revoke("policy-or-source")
-        elif event>w["cursor"]:
-            self.db.execute("UPDATE work SET cursor=? WHERE task=?",(event,task))
+        elif event > w["cursor"]:
+            self.db.execute("UPDATE work SET cursor=? WHERE task=?", (event, task))
+
+    def _next_office_task(self):
+        # Leave legacy tasks in their original desk realm. Round-robin among ready principals.
+        row = self.one(
+            """SELECT t.* FROM tasks t JOIN work w ON w.task=t.id WHERE t.state='queued'
+            ORDER BY CASE WHEN t.owner>? THEN 0 ELSE 1 END,t.owner,t.id LIMIT 1""",
+            (self.last_actor,),
+        )
+        if row:
+            self.last_actor = row["owner"]
+        return row
 
     def _tick(self):
-        if time.monotonic()<self.next_tick:
+        if time.monotonic() < self.next_tick:
             return
-        self.next_tick=time.monotonic()+.18
+        self.next_tick = time.monotonic() + 0.18
         # Expiry needs no external write. Reconciliation is bounded by the active task cap.
-        for task, in self.db.execute("""SELECT w.task FROM work w JOIN tasks t ON t.id=w.task
+        for (
+            task,
+        ) in self.db.execute("""SELECT w.task FROM work w JOIN tasks t ON t.id=w.task
               WHERE t.state NOT IN ('closed','expired','exhausted')""").fetchall():
-            self._refresh(task,self.checkpoint())
+            self._refresh(task, self.checkpoint())
 
-    def watch(self,actor,doc,question,selector,pinned,topics,ttl,budget,nonce):
-        scalar(question,2000)
-        if selector not in ("latest","exact") or ((selector=="exact") != bool(pinned)):
-            fail(400,"Invalid selector")
-        if not isinstance(topics,list) or len(topics)>8 or len(set(topics))!=len(topics):
-            fail(400,"Invalid prerequisites")
-        topics=sorted(ident(t) for t in topics)
-        if not 1<=finite(ttl)<=604800 or not 1<=integer(budget,1)<=32:
-            fail(400,"Invalid budget")
+    def watch(self, actor, doc, question, selector, pinned, topics, ttl, budget, nonce):
+        scalar(question, 2000)
+        if selector not in ("latest", "exact") or (
+            (selector == "exact") != bool(pinned)
+        ):
+            fail(400, "Invalid selector")
+        if (
+            not isinstance(topics, list)
+            or len(topics) > 8
+            or len(set(topics)) != len(topics)
+        ):
+            fail(400, "Invalid prerequisites")
+        topics = sorted(ident(t) for t in topics)
+        if not 1 <= finite(ttl) <= 604800 or not 1 <= integer(budget, 1) <= 32:
+            fail(400, "Invalid budget")
         with self.tx():
-            self.need(actor,doc,"read")
-            if pinned and self.version(actor,doc,pinned)["kind"]=="draft":
-                fail(409,"Exact tasks require a formal version")
-            def save():
-                if self.one("SELECT count(*) FROM work JOIN tasks ON tasks.id=work.task WHERE state NOT IN ('closed','expired','exhausted')")[0]>=256:
-                    fail(429,"Active task budget reached")
-                sig,_,_=self._signature(actor,doc,selector,pinned,topics)
-                state=sig if sig in ("blocked","waiting") else "queued"
-                project=self.one("SELECT project FROM docs WHERE id=?",(doc,))[0]
-                task=self.db.execute("INSERT INTO tasks(owner,subject,question,wait_all,version,state) VALUES(?,?,?,1,1,?)",(actor,project,question,state)).lastrowid
-                self.db.executemany("INSERT INTO interests VALUES(?,?)",[(task,t) for t in topics])
-                e=self.event("watch",doc,actor)
-                self.db.execute("INSERT INTO work VALUES(?,?,?,?,?,?,?,?,?,?)",(task,selector,doc,pinned,self.now()+ttl,budget,self.engine.name,sig,state,e))
-                return {"task":task}
-            return self.remember(actor,"watch",nonce,[doc,question,selector,pinned,topics,ttl,budget],save)
+            self.need(actor, doc, "read")
+            if pinned and self.version(actor, doc, pinned)["kind"] == "draft":
+                fail(409, "Exact tasks require a formal version")
 
-    def fact(self,actor,doc,topic,text,expected,nonce):
-        ident(topic); scalar(text,2000); integer(expected)
+            def save():
+                if (
+                    self.one(
+                        "SELECT count(*) FROM work JOIN tasks ON tasks.id=work.task WHERE state NOT IN ('closed','expired','exhausted')"
+                    )[0]
+                    >= 256
+                ):
+                    fail(429, "Active task budget reached")
+                sig, _, _ = self._signature(actor, doc, selector, pinned, topics)
+                state = sig if sig in ("blocked", "waiting") else "queued"
+                project = self.one("SELECT project FROM docs WHERE id=?", (doc,))[0]
+                counts = self.one(
+                    """SELECT count(*) FILTER (WHERE t.owner=?),count(*) FILTER (WHERE t.subject=?)
+                    FROM tasks t JOIN work w ON t.id=w.task WHERE t.state NOT IN ('closed','expired','exhausted')""",
+                    (actor, project),
+                )
+                if counts[0] >= 32 or counts[1] >= 128:
+                    fail(429, "Personal or project task budget reached")
+                task = self.db.execute(
+                    "INSERT INTO tasks(owner,subject,question,wait_all,version,state) VALUES(?,?,?,1,1,?)",
+                    (actor, project, question, state),
+                ).lastrowid
+                self.db.executemany(
+                    "INSERT INTO interests VALUES(?,?)", [(task, t) for t in topics]
+                )
+                e = self.event("watch", doc, actor)
+                self.db.execute(
+                    "INSERT INTO work VALUES(?,?,?,?,?,?,?,?,?,?)",
+                    (
+                        task,
+                        selector,
+                        doc,
+                        pinned,
+                        self.now() + ttl,
+                        budget,
+                        self.engine.name,
+                        sig,
+                        state,
+                        e,
+                    ),
+                )
+                return {"task": task}
+
+            return self.remember(
+                actor,
+                "watch",
+                nonce,
+                [doc, question, selector, pinned, topics, ttl, budget],
+                save,
+            )
+
+    def fact(self, actor, doc, topic, text, expected, nonce):
+        ident(topic)
+        scalar(text, 2000)
+        integer(expected)
         with self.tx():
-            self.need(actor,doc,"publish","read")
+            self.need(actor, doc, "publish", "read")
+
             def save():
-                r=self.one("SELECT coalesce(max(id),0) FROM events WHERE subject=? AND topic=? AND audience='office'",(doc,topic))[0]
-                if r!=expected:
-                    fail(409,"Fact changed")
-                n=self.db.execute("INSERT INTO events(subject,topic,audience,author,text) VALUES(?,?,'office',?,?)",(doc,topic,actor,text)).lastrowid
-                e=self.event("fact",doc,actor)
-                self.reconcile(doc,e)
-                return {"event":n}
-            return self.remember(actor,"fact",nonce,[doc,topic,text,expected],save)
+                r = self.one(
+                    "SELECT coalesce(max(id),0) FROM events WHERE subject=? AND topic=? AND audience='office'",
+                    (doc, topic),
+                )[0]
+                if r != expected:
+                    fail(409, "Fact changed")
+                n = self.db.execute(
+                    "INSERT INTO events(subject,topic,audience,author,text) VALUES(?,?,'office',?,?)",
+                    (doc, topic, actor, text),
+                ).lastrowid
+                e = self.event("fact", doc, actor)
+                self.reconcile(doc, e)
+                return {"event": n}
 
-    def _claim_doc(self,t):
-        task=t["id"]
-        self._refresh(task,self.checkpoint())
-        w,topics=self._work_info(task)
-        if w["state"]!="queued":
-            return None
-        sig,v,facts=self._signature(t["owner"],w["doc"],w["selector"],w["pinned"],topics)
-        if sig in ("blocked","waiting"):
-            self.db.execute("UPDATE tasks SET state=? WHERE id=?",(sig,task))
-            return None
-        count=self.one("SELECT count(*) FROM attempts WHERE task=?",(task,))[0]
-        if count>=w["budget"] or self.engine.name=="off":
-            state="exhausted" if count>=w["budget"] else "blocked"
-            self.db.execute("UPDATE tasks SET state=? WHERE id=?",(state,task))
-            self.db.execute("UPDATE work SET reason=? WHERE task=?",("attempt budget" if state=="exhausted" else "model disabled",task))
-            return None
-        self.db.execute("UPDATE tasks SET state='running' WHERE id=?",(task,))
-        evidence=[v,*[f["id"] for f in facts]]
-        a=self.db.execute("INSERT INTO attempts(task,version,state,evidence) VALUES(?,?,'running',?)",(task,w["version"],encode(evidence))).lastrowid
-        self.db.execute("INSERT INTO observations VALUES(?,?,?,?)",(a,w["doc"],v,sig))
-        signal=RevisionSignal()
-        self.native_claims[task]=(w["version"],signal)
-        return dict(t,version=w["version"],attempt=a,facts=facts,topics=["document"]+topics,evidence=evidence,
-                    _doc=w["doc"],_v=v,_sig=sig,_revoked=signal,project=t["subject"],priority="background")
+            return self.remember(
+                actor, "fact", nonce, [doc, topic, text, expected], save
+            )
 
-    def _materialize(self,run):
+    def _claim_doc(self, t):
+        task = t["id"]
+        self._refresh(task, self.checkpoint())
+        w, topics = self._work_info(task)
+        if w["state"] != "queued":
+            return None
+        sig, v, facts = self._signature(
+            t["owner"], w["doc"], w["selector"], w["pinned"], topics
+        )
+        if sig in ("blocked", "waiting"):
+            self.db.execute("UPDATE tasks SET state=? WHERE id=?", (sig, task))
+            return None
+        count = self.one("SELECT count(*) FROM attempts WHERE task=?", (task,))[0]
+        if count >= w["budget"] or self.engine.name == "off":
+            state = "exhausted" if count >= w["budget"] else "blocked"
+            self.db.execute("UPDATE tasks SET state=? WHERE id=?", (state, task))
+            self.db.execute(
+                "UPDATE work SET reason=? WHERE task=?",
+                ("attempt budget" if state == "exhausted" else "model disabled", task),
+            )
+            return None
+        self.db.execute("UPDATE tasks SET state='running' WHERE id=?", (task,))
+        evidence = [v, *[f["id"] for f in facts]]
+        a = self.db.execute(
+            "INSERT INTO attempts(task,version,state,evidence) VALUES(?,?,'running',?)",
+            (task, w["version"], encode(evidence)),
+        ).lastrowid
+        self.db.execute(
+            "INSERT INTO observations VALUES(?,?,?,?)", (a, w["doc"], v, sig)
+        )
+        signal = RevisionSignal()
+        self.native_claims[task] = (w["version"], signal)
+        return dict(
+            t,
+            version=w["version"],
+            attempt=a,
+            facts=facts,
+            topics=["document"] + topics,
+            evidence=evidence,
+            _doc=w["doc"],
+            _v=v,
+            _sig=sig,
+            _revoked=signal,
+            project=t["subject"],
+            priority="background",
+        )
+
+    def _materialize(self, run):
         if not self._current(run):
             raise Obsolete()
-        data=self.read(run["owner"],run["_doc"],run["_v"])
-        if len(data)>24000:
+        data = self.read(run["owner"], run["_doc"], run["_v"])
+        if len(data) > 24000:
             raise ValueError("Mandatory evidence exceeds input budget")
-        text=data.decode("utf-8")
-        run["facts"].insert(0,dict(id=run["_v"],topic="document",author="formal",audience="private",text=text))
+        text = data.decode("utf-8")
+        run["facts"].insert(
+            0,
+            dict(
+                id=run["_v"],
+                topic="document",
+                author="formal",
+                audience="private",
+                text=text,
+            ),
+        )
         if not self._current(run):
             raise Obsolete()
 
-    def _valid_doc(self,run):
-        w,t=self._work_info(run["id"])
-        return self.now()<w["deadline"] and self._signature(w["owner"],w["doc"],w["selector"],w["pinned"],t)[0]==run["_sig"]
+    def _valid_doc(self, run):
+        w, t = self._work_info(run["id"])
+        return (
+            self.now() < w["deadline"]
+            and self._signature(w["owner"], w["doc"], w["selector"], w["pinned"], t)[0]
+            == run["_sig"]
+        )
 
-    def _finish_doc(self,run,answer,error):
-        task=run["id"]
-        self._refresh(task,self.checkpoint())
-        w,_=self._work_info(task)
-        if w["state"] in ("closed","expired"):
-            outcome=w["state"]
-        elif self.stopping or w["version"]!=run["version"] or not self._valid_doc(run):
-            outcome="obsolete"
-            state=w["last_sig"] if w["last_sig"] in ("blocked","waiting","expired") else "queued"
-            self.db.execute("UPDATE tasks SET state=? WHERE id=?",(state,task))
+    def _finish_doc(self, run, answer, error):
+        task = run["id"]
+        self._refresh(task, self.checkpoint())
+        w, _ = self._work_info(task)
+        if w["state"] in ("closed", "expired"):
+            outcome = w["state"]
+        elif (
+            self.stopping or w["version"] != run["version"] or not self._valid_doc(run)
+        ):
+            outcome = "obsolete"
+            state = (
+                w["last_sig"]
+                if w["last_sig"] in ("blocked", "waiting", "expired")
+                else "queued"
+            )
+            self.db.execute("UPDATE tasks SET state=? WHERE id=?", (state, task))
         elif error:
-            outcome="review"
-            self.db.execute("UPDATE tasks SET state='review' WHERE id=?",(task,))
-            self.db.execute("UPDATE work SET reason=? WHERE task=?",("Incomplete or unavailable evidence/backend",task))
+            outcome = "review"
+            self.db.execute("UPDATE tasks SET state='review' WHERE id=?", (task,))
+            self.db.execute(
+                "UPDATE work SET reason=? WHERE task=?",
+                ("Incomplete or unavailable evidence/backend", task),
+            )
         else:
-            old=self.one("SELECT max(id) FROM mail WHERE task=?",(task,))[0]
-            m=self.db.execute("INSERT INTO mail(task,owner,version,kind,replaces,text,evidence) VALUES(?,?,?,?,?,?,?)",
-                (task,w["owner"],w["version"],"correction" if old else "answer",old,answer,encode(run["evidence"]))).lastrowid
-            self.db.execute("INSERT INTO projections VALUES(?,?,?)",(m,w["doc"],run["_v"]))
-            self.db.execute("UPDATE tasks SET state='answered' WHERE id=?",(task,))
-            self.db.execute("UPDATE work SET reason='answered' WHERE task=?",(task,))
-            outcome="published"
-        self.db.execute("UPDATE attempts SET state=?,detail=? WHERE id=?",(outcome,"" if not error else "result withheld",run["attempt"]))
+            old = self.one("SELECT max(id) FROM mail WHERE task=?", (task,))[0]
+            m = self.db.execute(
+                "INSERT INTO mail(task,owner,version,kind,replaces,text,evidence) VALUES(?,?,?,?,?,?,?)",
+                (
+                    task,
+                    w["owner"],
+                    w["version"],
+                    "correction" if old else "answer",
+                    old,
+                    answer,
+                    encode(run["evidence"]),
+                ),
+            ).lastrowid
+            self.db.execute(
+                "INSERT INTO projections VALUES(?,?,?)", (m, w["doc"], run["_v"])
+            )
+            self.db.execute("UPDATE tasks SET state='answered' WHERE id=?", (task,))
+            self.db.execute("UPDATE work SET reason='answered' WHERE task=?", (task,))
+            outcome = "published"
+        self.db.execute(
+            "UPDATE attempts SET state=?,detail=? WHERE id=?",
+            (outcome, "" if not error else "result withheld", run["attempt"]),
+        )
 
-    def report(self,actor,task):
+    def report(self, actor, task):
         with self.cv:
-            r=self._owned(actor,integer(task,1))
-            w,t=self._work_info(task)
+            r = self._owned(actor, integer(task, 1))
+            w, t = self._work_info(task)
             if not w:
                 fail()
-            visible=self.allowed(actor,w["doc"],"read")
-            sig=self._signature(actor,w["doc"],w["selector"],w["pinned"],t)[0]
-            healthy=visible and sig not in ("blocked","waiting") and sig==w["last_sig"]
-            state=r["state"] if healthy or r["state"] in ("closed","expired","exhausted") else ("blocked" if not visible or sig=="blocked" else "waiting")
-            return dict(task=task,state=state,revision=r["version"],reason=w["reason"] if healthy else state,
-                        objective=r["question"] if visible else None,adapter=w["adapter"],deadline=w["deadline"],budget=w["budget"],
-                        source=w["doc"] if visible else None,cursor=w["cursor"] if visible else None)
+            visible = self.allowed(actor, w["doc"], "read")
+            sig = self._signature(actor, w["doc"], w["selector"], w["pinned"], t)[0]
+            healthy = (
+                visible and sig not in ("blocked", "waiting") and sig == w["last_sig"]
+            )
+            state = (
+                r["state"]
+                if healthy or r["state"] in ("closed", "expired", "exhausted")
+                else ("blocked" if not visible or sig == "blocked" else "waiting")
+            )
+            return dict(
+                task=task,
+                state=state,
+                revision=r["version"],
+                reason=w["reason"] if healthy else state,
+                objective=r["question"] if visible else None,
+                adapter=w["adapter"],
+                deadline=w["deadline"],
+                budget=w["budget"],
+                source=w["doc"] if visible else None,
+                cursor=w["cursor"] if visible else None,
+            )
 
-    def messages(self,actor,after=0):
+    def messages(self, actor, after=0):
         with self.cv:
-            rows=self.db.execute("""SELECT m.*,p.doc,p.source FROM mail m JOIN projections p ON p.mail=m.id
-            WHERE m.owner=? AND m.id>? ORDER BY m.id LIMIT 100""",(actor,integer(after))).fetchall()
-            result=[]
+            rows = self.db.execute(
+                """SELECT m.*,p.doc,p.source FROM mail m JOIN projections p ON p.mail=m.id
+            WHERE m.owner=? AND m.id>? ORDER BY m.id LIMIT 100""",
+                (actor, integer(after)),
+            ).fetchall()
+            result = []
             for r in rows:
-                w,t=self._work_info(r["task"])
-                sig=self._signature(actor,w["doc"],w["selector"],w["pinned"],t)[0]
-                current=(sig not in ("blocked","waiting","expired") and sig==w["last_sig"] and w["version"]==r["version"] and w["state"]=="answered")
-                result.append(dict(id=r["id"],task=r["task"],kind=r["kind"] if current else "withdrawn",replaces=r["replaces"],
-                                   text=r["text"] if current else None,evidence=json.loads(r["evidence"]) if current else []))
+                w, t = self._work_info(r["task"])
+                sig = self._signature(actor, w["doc"], w["selector"], w["pinned"], t)[0]
+                current = (
+                    self.now() < w["deadline"]
+                    and sig not in ("blocked", "waiting", "expired")
+                    and sig == w["last_sig"]
+                    and w["version"] == r["version"]
+                    and w["state"] == "answered"
+                )
+                result.append(
+                    dict(
+                        id=r["id"],
+                        task=r["task"],
+                        kind=r["kind"] if current else "withdrawn",
+                        replaces=r["replaces"],
+                        text=r["text"] if current else None,
+                        evidence=json.loads(r["evidence"]) if current else [],
+                    )
+                )
             return result
 
-    def cancel(self,actor,task,nonce):
+    def cancel(self, actor, task, nonce):
         with self.tx():
-            self._owned(actor,integer(task,1))
+            self._owned(actor, integer(task, 1))
+
             def save():
-                self.db.execute("UPDATE tasks SET state='closed',version=version+1 WHERE id=?",(task,))
-                self.event("close",str(task),actor)
+                self.db.execute(
+                    "UPDATE tasks SET state='closed',version=version+1 WHERE id=?",
+                    (task,),
+                )
+                self.event("close", str(task), actor)
                 if task in self.native_claims:
                     self.native_claims[task][1].revoke("close")
-                return {"closed":True}
-            return self.remember(actor,"cancel",nonce,[task],save)
+                return {"closed": True}
+
+            return self.remember(actor, "cancel", nonce, [task], save)

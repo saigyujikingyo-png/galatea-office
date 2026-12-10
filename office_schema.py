@@ -1,4 +1,5 @@
 """Schema additive to the existing single Central ledger. Version 0 is the original demo."""
+
 from pathlib import Path
 from office_storage import snapshot
 
@@ -22,7 +23,7 @@ CREATE TABLE work(task INTEGER PRIMARY KEY REFERENCES tasks, selector TEXT NOT N
 CREATE INDEX work_deps ON work(doc,selector);
 CREATE TABLE observations(attempt INTEGER PRIMARY KEY REFERENCES attempts, doc TEXT NOT NULL, version TEXT, sig TEXT NOT NULL);
 CREATE TABLE projections(mail INTEGER PRIMARY KEY REFERENCES mail, doc TEXT NOT NULL, source TEXT);
-CREATE TABLE workspaces(id TEXT PRIMARY KEY, owner TEXT NOT NULL REFERENCES persons, task INTEGER REFERENCES tasks, title TEXT NOT NULL, bytes BLOB NOT NULL, expires REAL NOT NULL);
+CREATE TABLE workspaces(id TEXT PRIMARY KEY, owner TEXT NOT NULL REFERENCES persons, task INTEGER REFERENCES tasks, title TEXT NOT NULL, bytes BLOB NOT NULL, expires REAL NOT NULL, source_signature TEXT);
 CREATE TABLE proposals(id TEXT PRIMARY KEY, actor TEXT NOT NULL REFERENCES persons, doc TEXT NOT NULL REFERENCES docs, version TEXT NOT NULL REFERENCES versions, dest TEXT NOT NULL, purpose TEXT NOT NULL, payload BLOB NOT NULL, digest TEXT NOT NULL, expires REAL NOT NULL, risk TEXT NOT NULL, state TEXT NOT NULL, terminal TEXT);
 CREATE TABLE connectors(id TEXT PRIMARY KEY, project TEXT NOT NULL REFERENCES projects, revision INTEGER NOT NULL, value TEXT NOT NULL, online INTEGER NOT NULL);
 CREATE TABLE syncs(actor TEXT, source TEXT REFERENCES connectors, cursor INTEGER NOT NULL, PRIMARY KEY(actor,source));
@@ -41,6 +42,7 @@ def migrate(db, path, existing):
             if target.exists():
                 # Never overwrite an earlier recovery point.
                 from uuid import uuid4
+
                 target = target.with_name(target.name + "." + uuid4().hex)
             snapshot(db, target)
         db.executescript("BEGIN IMMEDIATE;\n" + DDL + "\nCOMMIT;")

@@ -271,7 +271,10 @@ class Central:
                 with self.db:
                     if hasattr(self, "_tick"):
                         self._tick()
-                    row = self.db.execute("SELECT * FROM tasks WHERE state='queued' ORDER BY id LIMIT 1").fetchone()
+                    if hasattr(self,"_next_office_task"):
+                        row=self._next_office_task()
+                    else:
+                        row = self.db.execute("SELECT * FROM tasks WHERE state='queued' ORDER BY id LIMIT 1").fetchone()
                     if row:
                         task = dict(row)
                         if hasattr(self, "_claim_doc") and self.one("SELECT 1 FROM work WHERE task=?", (task["id"],)):

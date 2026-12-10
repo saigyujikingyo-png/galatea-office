@@ -1,4 +1,5 @@
 """Local immutable objects. All paths below the private service root are generated."""
+
 import hashlib
 import json
 import os
@@ -7,7 +8,6 @@ import shutil
 import sqlite3
 import stat
 import threading
-import time
 import uuid
 from contextlib import contextmanager
 from pathlib import Path
@@ -83,11 +83,16 @@ class Objects:
                 self.fault("fsync")
             key = digest.hexdigest()
             target = self.path(key)
-            if target.exists():
+            if os.path.lexists(target):
+                if not stat.S_ISREG(target.lstat().st_mode):
+                    raise Rejected(503, "Unsafe object entry")
                 if filehash(target) != key:
                     raise Rejected(503, "Object integrity unavailable")
             else:
-                if size + sum(p.lstat().st_size for p in self.objects.iterdir()) > MAX_STORE:
+                if (
+                    size + sum(p.lstat().st_size for p in self.objects.iterdir())
+                    > MAX_STORE
+                ):
                     raise Rejected(507, "Service capacity reached")
                 os.replace(name, target)
                 fsync_dir(self.objects)
@@ -129,7 +134,9 @@ def backup(office, destination):
     with office.store.lock:
         with office.cv:
             snapshot(office.db, dest / "ledger.sqlite")
-            keys = sorted(r[0] for r in office.db.execute("SELECT DISTINCT blob FROM versions"))
+            keys = sorted(
+                r[0] for r in office.db.execute("SELECT DISTINCT blob FROM versions")
+            )
             checkpoint = office.checkpoint()
         for key in keys:
             with open(objects / key, "xb") as out:
@@ -137,7 +144,12 @@ def backup(office, destination):
                 out.flush()
                 os.fsync(out.fileno())
         fsync_dir(objects)
-        manifest = {"format": 1, "checkpoint": checkpoint, "sqlite": filehash(dest / "ledger.sqlite"), "objects": keys}
+        manifest = {
+            "format": 1,
+            "checkpoint": checkpoint,
+            "sqlite": filehash(dest / "ledger.sqlite"),
+            "objects": keys,
+        }
         with open(dest / "manifest.json", "x") as f:
             json.dump(manifest, f, sort_keys=True)
             f.flush()
@@ -153,7 +165,10 @@ def restore(source, dest, expected_manifest):
         raise ValueError("Restore pin mismatch or destination exists")
     with regular(source / "manifest.json") as f:
         manifest = json.load(f)
-    if manifest["format"] != 1 or filehash(source / "ledger.sqlite") != manifest["sqlite"]:
+    if (
+        manifest["format"] != 1
+        or filehash(source / "ledger.sqlite") != manifest["sqlite"]
+    ):
         raise ValueError("Invalid backup database")
     root = private_dir(dest)
     # Write fence BEFORE copying anything. Failures never leave a startable service directory.
@@ -170,7 +185,10 @@ def restore(source, dest, expected_manifest):
         with regular(source / "objects" / key) as f:
             if store.install(f)[0] != key:
                 raise ValueError("Object changed during restore")
-    with regular(source / "ledger.sqlite") as f, open(root / "ledger.sqlite", "xb") as out:
+    with (
+        regular(source / "ledger.sqlite") as f,
+        open(root / "ledger.sqlite", "xb") as out,
+    ):
         shutil.copyfileobj(f, out)
         out.flush()
         os.fsync(out.fileno())
@@ -180,7 +198,11 @@ def restore(source, dest, expected_manifest):
     try:
         keys = sorted(r[0] for r in db.execute("SELECT DISTINCT blob FROM versions"))
         row = db.execute("SELECT coalesce(max(id),0) FROM changes").fetchone()[0]
-        if keys != manifest["objects"] or row != manifest["checkpoint"] or db.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+        if (
+            keys != manifest["objects"]
+            or row != manifest["checkpoint"]
+            or db.execute("PRAGMA integrity_check").fetchone()[0] != "ok"
+        ):
             raise ValueError("Snapshot and manifest disagree")
     finally:
         db.close()
@@ -192,12 +214,17 @@ def release_restore(dest, current_backup, trusted_current_pin):
     """Offline operator explicitly supplies a separately trusted *current* backup pin."""
     dest, current = Path(dest), Path(current_backup)
     fence = dest / "RESTORE-FENCED"
-    if not fence.is_file() or filehash(current / "manifest.json") != trusted_current_pin:
+    if (
+        not fence.is_file()
+        or filehash(current / "manifest.json") != trusted_current_pin
+    ):
         raise ValueError("Current authority checkpoint unavailable")
     with regular(current / "manifest.json") as f:
         m = json.load(f)
-    if (filehash(current / "ledger.sqlite") != m["sqlite"]
-            or filehash(dest / "ledger.sqlite") != m["sqlite"]):
+    if (
+        filehash(current / "ledger.sqlite") != m["sqlite"]
+        or filehash(dest / "ledger.sqlite") != m["sqlite"]
+    ):
         raise ValueError("Older/different authority snapshot remains fenced")
     for obj in m["objects"]:
         if filehash(dest / "objects" / obj) != obj:

@@ -23,6 +23,7 @@ class Snapshot:
     tokens: tuple
     hashes: tuple
     blocks: tuple
+    physical_hashes: tuple
 
 
 class SnapshotPool:
@@ -113,7 +114,7 @@ class SnapshotPool:
             else:
                 self._drop(victim)
         if n:
-            self.entries[key] = Snapshot(branch, tuple(tokens[:n*self.size]), tuple(hashes[:n]), pages[:n])
+            self.entries[key] = Snapshot(branch, tuple(tokens[:n*self.size]), tuple(hashes[:n]), pages[:n], tuple(p.block_hash for p in pages[:n]))
 
     def match(self, branch, tokens, hashes):
         # The last prompt token must be evaluated to obtain next-token logits.
@@ -132,6 +133,7 @@ class SnapshotPool:
                 page = snapshot.blocks[count]
                 offset = count * self.size
                 if (page.ref_cnt < 1 or page.is_null or page.block_hash is None
+                        or page.block_hash != snapshot.physical_hashes[count]
                         or hashes[count] != snapshot.hashes[count]
                         or tuple(tokens[offset:offset + self.size]) != snapshot.tokens[offset:offset + self.size]):
                     break

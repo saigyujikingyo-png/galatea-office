@@ -56,7 +56,7 @@ class NativeQwen:
                           dtype="bfloat16", max_model_len=context, max_num_seqs=4, block_size=16,
                           max_num_batched_tokens=context, num_gpu_blocks_override=blocks,
                           gpu_memory_utilization=gpu_util, enforce_eager=True, enable_prefix_caching=not private,
-                          async_scheduling=False, scheduler_cls="office_scheduler.OfficeScheduler" if native_snapshots else None,
+                          async_scheduling=False, **({"scheduler_cls":"office_scheduler.OfficeScheduler"} if native_snapshots else {}),
                           seed=17, disable_log_stats=True, max_logprobs=-1 if distribution_probe else 20)
         self.engine = LLMEngine.from_engine_args(args, enable_multiprocessing=False)
         self.native_snapshots = native_snapshots
@@ -195,7 +195,9 @@ class ResidentOffice:
                     try:
                         if not self._live(job):raise Obsolete("Obsolete at admission")
                         engine.submit(job.uid,job.run)
-                    except Exception as e:self._complete(job,error=e)
+                    except Exception as e:
+                        self._complete(job,error=e)
+                        if getattr(engine,"dead",False):raise
                 with self.cv:active=list(self.q.active.values())
                 for job in active:
                     if not self._live(job):
@@ -229,3 +231,36 @@ class ResidentOffice:
                     self._complete(job,error=failure)
                 self.q.waiting.clear()
             if engine is not None:engine.close()
+
+class SupervisedResident:
+    """Start a replacement for future work only after the previous owner exits."""
+    name=ResidentOffice.name
+    uses_commit_signal=True
+
+    def __init__(self,load,*,window=60):
+        self.load,self.window=load,window
+        self.lock=threading.Lock()
+        self.closed=False
+        self.starts=[time.monotonic()]
+        self.resident=ResidentOffice(load,wait_ready=False)
+
+    def generate(self,run,current):
+        with self.lock:
+            if self.closed or not current():raise Obsolete("Closed or obsolete before admission")
+            if self.resident.closed:
+                now=time.monotonic()
+                self.starts=[s for s in self.starts if now-s<self.window]
+                if self.resident.thread.is_alive() or len(self.starts)>=2:
+                    raise RuntimeError("Worker unavailable; defer new work")
+                self.starts.append(now)
+                self.resident=ResidentOffice(self.load,wait_ready=False)
+            resident=self.resident
+        return resident.generate(run,current)
+
+    def health(self):
+        with self.lock:
+            return {**self.resident.health(),"starts_in_window":sum(time.monotonic()-s<self.window for s in self.starts)}
+
+    def close(self):
+        with self.lock:self.closed=True;resident=self.resident
+        resident.close()

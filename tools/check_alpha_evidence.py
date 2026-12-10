@@ -93,6 +93,20 @@ def check(root):
         and r["native_tokens"] == r["compat_tokens"]
         for r in q4["rows"]
     )
+    inventory = read("qwen4-layout.json")
+    preflight = read("qwen4-preflight.json")
+    assert inventory["verified_shards"] == 11 and inventory["indexed_tensors"] == 124267
+    assert (
+        sum(inventory["by_storage_dtype"].values())
+        == sum(inventory["by_name"].values())
+        == inventory["payload_bytes"]
+    )
+    assert (
+        inventory["header_bytes"] + inventory["payload_bytes"]
+        == inventory["shard_file_bytes"]
+    )
+    assert preflight["checkpoint_verified"] and preflight["missing_files"] == 0
+    assert preflight["forward"] == "NOT_RUN" and not preflight["topology_matches"]
     rec = read("recovery.json")
     assert rec["stale_restore_fenced"] and rec["revoked_read_denied"]
     return {

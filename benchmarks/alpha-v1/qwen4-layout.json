@@ -1,0 +1,22 @@
+{
+  "all_locked_files_bytes": 46920530524,
+  "by_name": {
+    "ngram_embedding": 20480458756,
+    "other_tensors": 26380735992
+  },
+  "by_storage_dtype": {
+    "BF16": 8261096672,
+    "F32": 245764,
+    "F8_E4M3": 22493724672,
+    "I64": 280,
+    "U8": 16106127360
+  },
+  "device_residency": "NOT_MEASURED",
+  "gpu_forwards": 0,
+  "header_bytes": 16721032,
+  "indexed_tensors": 124267,
+  "payload_bytes": 46861194748,
+  "revision": "b5e5f103d0413640b83981af5b9cb932fd0e6d53",
+  "shard_file_bytes": 46877915780,
+  "verified_shards": 11
+}

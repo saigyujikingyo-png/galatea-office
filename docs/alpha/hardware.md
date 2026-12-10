@@ -18,7 +18,7 @@ If a locked dependency is missing, preserve the original failure before changing
 
 ## Selected enterprise target
 
-The business deployment is **two RTX PRO 4000 Blackwell boards and Qwen4-35B-A3B NVFP4**. The current host has one such card. A pair of independent Spark/GB10 systems each has one GPU and unified memory. Neither environment qualifies the dual discrete-card deployment. License, public checkpoint filenames, model revision, byte counts, per-file hashes and architecture-specific container digests are pinned [here](../../hardware/qwen4-nvfp4.lock.json). The checkpoint is 46,920,530,524 bytes including files in the lock. Peak per-device allocations and reserved KV memory must be measured.
+The business deployment is **two RTX PRO 4000 Blackwell boards and Qwen4-35B-A3B NVFP4**. The current host has one such card. A pair of independent Spark/GB10 systems each has one GPU and unified memory. Neither environment qualifies the dual discrete-card deployment. License, public checkpoint filenames, model revision, byte counts, per-file hashes and architecture-specific container digests are pinned [here](../../hardware/qwen4-nvfp4.lock.json). All 35 locked files totaling 46,920,530,524 bytes passed [local verification](../../benchmarks/alpha-v1/qwen4-preflight.json). The [independent header and index check](../../benchmarks/alpha-v1/qwen4-layout.json) counted 124,267 tensors in 11 weight shards, with 20,480,458,756 payload bytes in n-gram embeddings and 26,380,735,992 in the remaining tensors. Peak per-device allocations and reserved KV memory must be measured.
 
 ```sh
 python3 -B office_hardware.py stage --directory "$QWEN4"
@@ -31,6 +31,21 @@ bash tools/alpha_spark.sh "$QWEN4" "$NEW_SPARK_RESULT_DIR"
 ```
 
 [The published checkpoint](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4/tree/b5e5f103d0413640b83981af5b9cb932fd0e6d53) and [the SGLang recipe](https://docs.sglang.io/cookbook/autoregressive/Qwen/Qwen4-35B-A3B) are the starting point. Preflight merely reads local software, hardware and the staged files. It never starts a model. The authorized Spark smoke uses a single GB10, TP=1, short synthetic inputs, no MTP and the ARM image digest. The enterprise TP=2 profile needs actual PCIe/P2P/NCCL topology, host offload, peak memory, concurrency and numerical measurements. A shared memory budget is insufficient evidence for two discrete cards.
+
+### Bring-up on the selected board pair
+
+Use `nvidia-smi topo -m` and the bound device IDs to record the actual PCIe paths first. Check P2P support in both directions. Start with tensor parallelism 2, two occupied boards visible to a single local service, a 2,048-token context, four in-flight requests and no speculative decode. The official cookbook documents host offload for the large PLE embedding table on a desktop configuration. The following is an **unrun proposal for two SM120 cards** and has its own outcome. Preserve the actual backend, per-rank allocation, P2P or host staging, host RSS, prefill, concurrent TTFT and realized answer quality.
+
+```sh
+# In the pinned AMD64 SGLang container on the selected pair, after checking local inventory
+python3 -m sglang.launch_server --model-path /model --trust-remote-code --served-model-name qwen4-office \
+  --host 127.0.0.1 --tp-size 2 --ple-offload-embedding --context-length 2048 \
+  --max-running-requests 4 --qsa-indexer-dtype fp8_e4m3 --disable-radix-cache \
+  --linear-attn-prefill-backend flashinfer --linear-attn-decode-backend flashinfer \
+  --mamba-ssm-dtype bfloat16
+```
+
+Run `python3 tools/qwen4_layout.py --directory "$QWEN4" --output "$NEW_LAYOUT_JSON"` to independently check the bytes assigned to n-gram embedding tensors in the actual eleven shards. Static payload accounting can guide offload choices. It cannot establish resident memory or latency. A single Spark does not exercise this TP=2 path. [SGLang hardware-specific recipes](https://docs.sglang.io/cookbook/autoregressive/Qwen/Qwen4-35B-A3B).
 
 For text-only protocol checks on CPU, install Transformers 4.57.6, tokenizers 0.22.1, tiktoken 0.12.0 and blobfile 3.0.0 in a dedicated environment. Run `HF_HUB_OFFLINE=1 python qa_qwen4_tokenizer.py --directory "$QWEN4" --out "$NEW_JSON"`. The test executes the checkpoint's two verified tokenizer modules and the conventional JSON/Jinja tokenizer on the same synthetic messages. It does not import the multimodal processor or touch a GPU. On 4.57 the general auto-loader also checks the unused grammar dependency, and the compatibility directory declares the newer TokenizersBackend name. The CPU fixture calls the vendor class and the explicit JSON fast-tokenizer class directly. The first role-count fixture failed because the published non-thinking preset prepends a system message. The final fixture explicitly verifies the ordered roles and retained all token IDs from that original run.
 

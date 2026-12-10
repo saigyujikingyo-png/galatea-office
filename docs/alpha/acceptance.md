@@ -1,6 +1,6 @@
 # Alpha acceptance matrix
 
-The status below applies to the synthetic local build. Each row specifies its evidence and its scope. A maintainer still needs to review the implementation before release.
+On a clean export of `c6e5f4a`, all **65 unit and integration tests passed**. The original two-desk demo, browser workflow, policy-fenced restore and six selected-model tokenizer pairs ran again from that export. [Clean-checkout results](../../benchmarks/alpha-v1/clean-checkout.json) identify the source, environment and checks. Each row below specifies its own evidence and scope. Independent review is still required before release.
 
 | Gate | Result | Implementation and evidence |
 | --- | --- | --- |
@@ -12,7 +12,7 @@ The status below applies to the synthetic local build. Each row specifies its ev
 | A5. Tools and effects | PASS on local fixtures | `Tools.tool_batch/sync/propose/approve/deliver/reconcile_effect`. Inputs, scope, checks after source changes, decimal budget and object bounds. Destination receipt loss, duplicated send, changed payload, policy expiry and post-acceptance revocation are tested. A real external transaction is outside this authorization |
 | A6. Reference workload and recovery | PASS on the registered CPU envelope | [640 client-operation samples](../../benchmarks/alpha-v1/cpu.json), actual browser report, recovery and clean-checkout regression. Per-client delays are distinct from inference token timing. No measured whole-company saving |
 | Single-card historical Qwen3 GPU | Separate gate | The [locked 14-file checkpoint](../../benchmarks/alpha-v1/qwen3-weight-check.json) passed source verification. See the [hardware instructions](hardware.md) and the experiment index for the independent application, page, vocabulary and latency outcomes |
-| A7. Qwen4 / selected enterprise board pair | NOT_RUN on two RTX boards | [Pinned checkpoint and image](../../hardware/qwen4-nvfp4.lock.json). One local RTX directly observed. A GB10 allocation covers a different machine class. Do not count model staging, remote board inventory or a synthetic API mock as a forward |
+| A7. Qwen4 / selected enterprise board pair | NOT_RUN on two RTX boards | [Pinned checkpoint and image](../../hardware/qwen4-nvfp4.lock.json). All 35 checkpoint files verified on the local single RTX host. An independent pass reconciled 11 shards and 124,267 tensor entries. The actual native and compatibility tokenizers produced equal token IDs for 6/6 Office inputs. A GB10 allocation covers a different machine class. Do not count model staging, remote board inventory or a synthetic API mock as a forward |
 | Production release | NOT_RUN | No production traffic, external writes or company materials. Independent review, identity gateway, key storage, operational recovery and target capacity qualification are outstanding |
 
 ## Reproduce

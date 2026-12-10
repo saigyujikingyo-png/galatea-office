@@ -1,0 +1,154 @@
+{
+  "source": "c6e5f4afab1b9320f0e1056129735604e9f8bdc5",
+  "source_export": "git archive of committed tree",
+  "runtime": {
+    "system": "Linux",
+    "machine": "x86_64",
+    "python": "3.12.3",
+    "sqlite": "3.45.1"
+  },
+  "unittest": {
+    "ok": 65,
+    "exit": 0,
+    "names": [
+      "test_approved_payload_and_terminal_receipt (test_alpha_boundaries.BoundaryTests.test_approved_payload_and_terminal_receipt)",
+      "test_inventory_does_not_import_and_change_requires_new_inventory (test_alpha_boundaries.BoundaryTests.test_inventory_does_not_import_and_change_requires_new_inventory)",
+      "test_latest_changed_between_metadata_and_read (test_alpha_boundaries.BoundaryTests.test_latest_changed_between_metadata_and_read)",
+      "test_offline_token_rotation (test_alpha_boundaries.BoundaryTests.test_offline_token_rotation)",
+      "test_revoke_between_http_download_chunks (test_alpha_boundaries.BoundaryTests.test_revoke_between_http_download_chunks)",
+      "test_workspace_derived_loses_right_and_old_generation (test_alpha_boundaries.BoundaryTests.test_workspace_derived_loses_right_and_old_generation)",
+      "test_workspace_to_draft_fences_target_and_staging (test_alpha_boundaries.BoundaryTests.test_workspace_to_draft_fences_target_and_staging)",
+      "test_admission_fairness_lanes_and_caps (test_alpha_engine.EngineTests.test_admission_fairness_lanes_and_caps)",
+      "test_budget_and_private_cache_disabled (test_alpha_engine.EngineTests.test_budget_and_private_cache_disabled)",
+      "test_callback_and_partial_finish (test_alpha_engine.EngineTests.test_callback_and_partial_finish)",
+      "test_namespace_scope_and_compatibility (test_alpha_engine.EngineTests.test_namespace_scope_and_compatibility)",
+      "test_safe_prompt_roundtrip (test_alpha_engine.EngineTests.test_safe_prompt_roundtrip)",
+      "test_worker_crash_timeout_and_new_request (test_alpha_engine.EngineTests.test_worker_crash_timeout_and_new_request)",
+      "test_refused_submit_keeps_the_same_child_for_next_job (test_alpha_engine.IpcAdmissionTests.test_refused_submit_keeps_the_same_child_for_next_job)",
+      "test_restart_only_on_new_request (test_alpha_engine.SupervisorTests.test_restart_only_on_new_request)",
+      "test_actual_process_crashes (test_alpha_files.FileTests.test_actual_process_crashes)",
+      "test_backup_integrity_and_restore_fence (test_alpha_files.FileTests.test_backup_integrity_and_restore_fence)",
+      "test_identity_discovery_and_no_receipt_leak (test_alpha_files.FileTests.test_identity_discovery_and_no_receipt_leak)",
+      "test_immutable_versions_concurrent_compare_and_swap (test_alpha_files.FileTests.test_immutable_versions_concurrent_compare_and_swap)",
+      "test_integrity_quota_and_orphan_grace (test_alpha_files.FileTests.test_integrity_quota_and_orphan_grace)",
+      "test_membership_expiry_and_randomized_policy (test_alpha_files.FileTests.test_membership_expiry_and_randomized_policy)",
+      "test_old_migration_and_future_rejection (test_alpha_files.FileTests.test_old_migration_and_future_rejection)",
+      "test_each_hardware_class_has_its_own_denominator (test_alpha_hardware.Preflight.test_each_hardware_class_has_its_own_denominator)",
+      "test_host_without_runtime_retains_not_run (test_alpha_hardware.Preflight.test_host_without_runtime_retains_not_run)",
+      "test_gateway_signature_and_expiry (test_alpha_http.WebTests.test_gateway_signature_and_expiry)",
+      "test_model_off_formal_publication_search_permissions_old_links (test_alpha_http.WebTests.test_model_off_formal_publication_search_permissions_old_links)",
+      "test_read_correction_and_concurrent_publish (test_alpha_http.WebTests.test_read_correction_and_concurrent_publish)",
+      "test_ten_sessions_spoof_host_and_origin (test_alpha_http.WebTests.test_ten_sessions_spoof_host_and_origin)",
+      "test_bounded_tools_connector_stale_cursor (test_alpha_work.ToolTests.test_bounded_tools_connector_stale_cursor)",
+      "test_effect_fence_crash_reconcile_idempotency (test_alpha_work.ToolTests.test_effect_fence_crash_reconcile_idempotency)",
+      "test_workspace_scoped_and_unpublished (test_alpha_work.ToolTests.test_workspace_scoped_and_unpublished)",
+      "test_missed_notification_duplicate_restart_and_storm (test_alpha_work.WorkTests.test_missed_notification_duplicate_restart_and_storm)",
+      "test_missing_formal_draft_fact_wakes_only_subscribers (test_alpha_work.WorkTests.test_missing_formal_draft_fact_wakes_only_subscribers)",
+      "test_revoke_during_generation_expiry_mail_and_close (test_alpha_work.WorkTests.test_revoke_during_generation_expiry_mail_and_close)",
+      "test_blackwell_profile_rejects_other_generation (test_blackwell.BlackwellChecks.test_blackwell_profile_rejects_other_generation)",
+      "test_hf_git_blobs_and_lfs_digests_cannot_be_interchanged (test_blackwell.BlackwellChecks.test_hf_git_blobs_and_lfs_digests_cannot_be_interchanged)",
+      "test_only_gpu_fp4_gemm_events_are_credited (test_blackwell.BlackwellChecks.test_only_gpu_fp4_gemm_events_are_credited)",
+      "test_wrong_projection_format_rejects_nvfp4_label (test_blackwell.BlackwellChecks.test_wrong_projection_format_rejects_nvfp4_label)",
+      "test_budget_lru_and_pressure_return_all_refs (test_engine.LeaseTests.test_budget_lru_and_pressure_return_all_refs)",
+      "test_changed_token_requires_whole_earliest_changed_block (test_engine.LeaseTests.test_changed_token_requires_whole_earliest_changed_block)",
+      "test_hash_mismatch_and_null_page (test_engine.LeaseTests.test_hash_mismatch_and_null_page)",
+      "test_leases_and_native_request_have_independent_refs (test_engine.LeaseTests.test_leases_and_native_request_have_independent_refs)",
+      "test_no_uncomputed_or_final_logit_block (test_engine.LeaseTests.test_no_uncomputed_or_final_logit_block)",
+      "test_peer_cannot_extend_past_either_public_boundary (test_engine.LeaseTests.test_peer_cannot_extend_past_either_public_boundary)",
+      "test_pending_revision_survives_managed_churn_but_yields_under_pressure_or_expiry (test_engine.LeaseTests.test_pending_revision_survives_managed_churn_but_yields_under_pressure_or_expiry)",
+      "test_private_fields_excluded_from_claimed_public_tokens (test_engine.LeaseTests.test_private_fields_excluded_from_claimed_public_tokens)",
+      "test_two_branch_snapshots_count_a_shared_physical_page_once (test_engine.LeaseTests.test_two_branch_snapshots_count_a_shared_physical_page_once)",
+      "test_only_committed_relevant_facts_signal_the_running_model (test_engine.ResidentTests.test_only_committed_relevant_facts_signal_the_running_model)",
+      "test_stale_job_aborted_at_completed_forward_and_next_uid_survives (test_engine.ResidentTests.test_stale_job_aborted_at_completed_forward_and_next_uid_survives)",
+      "test_abrupt_process_exit_with_unpublished_draft (test_office.OfficeTests.test_abrupt_process_exit_with_unpublished_draft)",
+      "test_actual_sse_stream_is_rebuilt_from_new_input (test_office.OfficeTests.test_actual_sse_stream_is_rebuilt_from_new_input)",
+      "test_after_delivery_append_correction_and_stop_on_close (test_office.OfficeTests.test_after_delivery_append_correction_and_stop_on_close)",
+      "test_concurrent_writers_compare_source_version_and_idempotency_keys (test_office.OfficeTests.test_concurrent_writers_compare_source_version_and_idempotency_keys)",
+      "test_employee_cli_uses_registered_desk_and_confirmation (test_office.OfficeTests.test_employee_cli_uses_registered_desk_and_confirmation)",
+      "test_incomplete_and_truncated_model_stream_do_not_publish (test_office.OfficeTests.test_incomplete_and_truncated_model_stream_do_not_publish)",
+      "test_only_one_live_central_owner_per_database (test_office.OfficeTests.test_only_one_live_central_owner_per_database)",
+      "test_reopening_rejects_changed_engine_id (test_office.OfficeTests.test_reopening_rejects_changed_engine_id)",
+      "test_source_and_explicit_confirmation_wake_then_retract (test_office.OfficeTests.test_source_and_explicit_confirmation_wake_then_retract)",
+      "test_two_concurrent_inferences_share_two_employee_sources (test_office.OfficeTests.test_two_concurrent_inferences_share_two_employee_sources)",
+      "test_two_updates_coalesce_before_late_result_and_close_in_flight (test_office.OfficeTests.test_two_updates_coalesce_before_late_result_and_close_in_flight)",
+      "test_unrelated_subject_topic_and_private_update_do_not_invalidate (test_office.OfficeTests.test_unrelated_subject_topic_and_private_update_do_not_invalidate)",
+      "test_update_while_late_uncancellable_result_returns (test_office.OfficeTests.test_update_while_late_uncancellable_result_returns)",
+      "test_wait_offline_and_resume_after_real_process_exit (test_office.OfficeTests.test_wait_offline_and_resume_after_real_process_exit)",
+      "test_reports_actual_tokens_and_leaves_absent_counters_unknown (test_prefix.PrefixMeasurements.test_reports_actual_tokens_and_leaves_absent_counters_unknown)",
+      "test_server_must_return_a_complete_sequence (test_prefix.PrefixMeasurements.test_server_must_return_a_complete_sequence)"
+    ]
+  },
+  "raw_recomputation": {
+    "affected_reruns": 40,
+    "browser_steps": 12,
+    "cpu_rows": 640,
+    "matched_final_answers": 160,
+    "qwen4_tokenizer_rows": 6,
+    "recovery": "PASS",
+    "tokenizer_rows": 15,
+    "unrelated_reruns": 0
+  },
+  "two_desk": {
+    "checks": {
+      "unconfirmed_does_not_wake": true,
+      "inflight_rebased": true,
+      "correction_links_original": true,
+      "both_desks_received": true,
+      "addressed_outputs_only": true,
+      "reopen_delivers_pending_promise": true
+    },
+    "office_answer_checks": {
+      "sales_after_inflight_update": true,
+      "sales_correction": true,
+      "after_restart": true
+    }
+  },
+  "browser": {
+    "browser": "141.0.7390.37",
+    "result": "PASS",
+    "viewports": [
+      [
+        1280,
+        860
+      ],
+      [
+        390,
+        844
+      ]
+    ],
+    "console_errors": [],
+    "page_errors": 0,
+    "steps": [
+      "page identity",
+      "authenticated login",
+      "create document",
+      "upload draft",
+      "review",
+      "publish",
+      "current read",
+      "subscribe",
+      "committed inbox",
+      "mobile viewport",
+      "logout",
+      "second principal empty view"
+    ]
+  },
+  "restore": {
+    "backup_ns": 4176157,
+    "checkpoint": 7,
+    "stale_restore_fenced": true,
+    "revoked_read_denied": true,
+    "restore_to_verified_read_ns": 6413366,
+    "objects": 1,
+    "object_bytes": 131072,
+    "result": "PASS"
+  },
+  "selected_tokenizer": {
+    "status": "PASS",
+    "rows": 6,
+    "sha256": "f584411f0207aa5871983308fc470f917596bc6b61249197e747eab822ac527e",
+    "identical_to_committed_record": true,
+    "model_forwards": 0
+  },
+  "external_transactions": 0
+}

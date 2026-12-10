@@ -244,8 +244,10 @@ def main():
 
     native_aborts = []
     resident = ResidentOffice(load, on_abort=lambda job: native_aborts.append(
-        {"task":job["id"],"version":job["version"],"committed_signal":job["_revoked"].is_set()}))
+        {"task":job["id"],"version":job["version"],"committed_signal":job["_revoked"].is_set()}), wait_ready=False)
     try:
+        # This offline fixture performs all probe pairs inside load, before desk work begins.
+        resident.ready.result(timeout=1200)
         def use_real_engine(on_first_text):
             resident.on_first_text = on_first_text
             return resident

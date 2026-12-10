@@ -115,8 +115,9 @@ class Central:
     """A single process owns the SQLite file. Model calls run outside the state lock."""
 
     def __init__(self, path, engine, workers=2):
-        if not 1 <= workers <= 16:
-            raise ValueError("workers must be in 1..16")
+        administrative = workers == 0 and hasattr(self, "_install_alpha")
+        if not administrative and not 1 <= workers <= 16:
+            raise ValueError("A serving worker count must be in 1..16")
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
         existing = path.exists() and path.stat().st_size > 0

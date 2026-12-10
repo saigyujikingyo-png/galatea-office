@@ -472,7 +472,7 @@ def main():
                 "HTTP requires an operator-approved synthetic-only fixture and explicit served model ID"
             )
         engine = LocalChat(args.base_url, args.served_model)
-    a = Office(args.data, engine)
+    a = Office(args.data, engine, workers=2 if args.cmd == "serve" else 0)
     try:
         if args.cmd == "init-demo":
             with os.fdopen(

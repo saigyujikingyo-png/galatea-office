@@ -1,0 +1,16 @@
+# Workbench API
+
+The [route table and dispatcher](../../office_web.py) are the canonical request-field contract. Use the browser over the local gateway or an explicitly provisioned synthetic session. Office derives the principal from one bearer token. Do not send an actor in the payload. Each call uses POST, a fixed content length and a JSON object. Unknown or duplicate fields are rejected. Body reads and downloads have separate rights.
+
+| Employee workflow | Operations in order | What commits |
+| --- | --- | --- |
+| Register and publish a file | `create`, `draft`, `review`, `publish` | Publication checks the reviewed candidate and expected parent in the head transaction. A stale parent receives a conflict. |
+| Inspect a version | `list`, `read` or `download`, `history`, `diff` | Each operation checks current rights. Unauthorized entries and counts remain hidden. |
+| Request access | `access`, then an authorized grantor uses `requests` and `decide` | An access request conveys no permission until granted. |
+| Follow a changing source | `watch`, `task`, `inbox`, optionally `cancel` | Central records the task's dependencies and validates its evidence again before delivery. |
+| Work in private | `space.put`, `space.list`, `space.get`, optionally `space.draft` | Copying a source-bound item into a draft rechecks its source under the draft transaction. |
+| Propose a synthetic delivery | `propose`, `preview`, `approve`, `deliver`, `reconcile` | Approved bytes and source versions are checked at effect time. Uncertain delivery requires reconciliation. |
+
+For example, an authenticated client sends `POST /api/list` with `{"project":"atlas"}` using its actual project identifier. The response contains only document metadata that this principal can discover. Sending `POST /api/health` with `{}` returns the available compute mode. Per-tenant queue depth is withheld from employees. The workbench script demonstrates each method on the same origin without exposing the session token in a URL.
+
+Opaque identifiers link requests, work and versions. Mutations that specify a nonce use it with the same operation and identical payload when recovering a lost acknowledgement. A changed payload is a conflict. A read after withdrawal, even one using an earlier identifier or receipt, rechecks authority. Clients must discard truncated streamed responses. The local reference and model-off modes keep all formal file operations available. See the [operator procedure](operations.md) for session setup, backup and recovery.

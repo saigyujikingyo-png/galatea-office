@@ -5,6 +5,7 @@ The CPU workload and acceptance criteria were registered at `7e192cd`. The measu
 * `cpu.json` contains 640 sampled client operations. Row timings are local monotonic durations. The static and reactive arms share current business inputs and use the same deterministic answer transform.
 * `browser.json`, `desktop.png` and `mobile.png` are observed loopback Chromium results for synthetic employees.
 * `tokenizer.json` used the actual Qwen3 tokenizer. It ran no forward. `qwen3-weight-check.json` independently verified all locked files, the packed tensor layout and scales.
+* `qwen4-tokenizer.json` contains six actual single-language Office encodings using the selected checkpoint. The native class and the pinned compatibility tokenizer returned the same IDs in every pair. Exact ordered roles include the vendor's additional system turn. No model was loaded. The original generic auto-load and first role-count fixture limitations are described in [the runbook](../../docs/alpha/hardware.md).
 * `recovery.json` is a timed local recovery drill, including rejection of an earlier permissive backup.
 
 ```sh

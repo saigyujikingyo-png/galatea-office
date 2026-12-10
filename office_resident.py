@@ -6,7 +6,7 @@ import queue
 import threading
 import uuid
 import time
-from office_compute import FairQueue, namespace
+from office_compute import FairQueue, InputRejected
 from concurrent.futures import Future
 from dataclasses import dataclass
 
@@ -24,7 +24,7 @@ def render(run, tokenizer):
         raise ValueError("Office template and scope boundary disagree")
     text = tokenizer.apply_chat_template(chat, tokenize=False, add_generation_prompt=True, enable_thinking=False)
     if set(tokenizer.encode(body, add_special_tokens=False)) & set(getattr(tokenizer, "all_special_ids", ())):
-        raise ValueError("Untrusted content contains a special token")
+        raise InputRejected("Untrusted content contains a special token")
     pos = text.index(body)
     tokens = tokenizer.encode(text, add_special_tokens=False)
     prefix = tokenizer.encode(text[:pos] + public, add_special_tokens=False)
@@ -68,7 +68,7 @@ class NativeQwen:
         tokens, public = render(run, self.tokenizer)
         max_tokens = max_tokens if max_tokens is not None else run.get("output_budget", self.output_budget)
         if type(max_tokens) is not int or not 1 <= max_tokens <= self.context or len(tokens)+max_tokens > self.context:
-            raise ValueError("Mandatory prompt and reserved output exceed context")
+            raise InputRejected("Mandatory prompt and reserved output exceed context")
         salt = hashlib.sha256(json.dumps([self.room, run["subject"]]).encode()).hexdigest()
         params = self.sampling(temperature=0, max_tokens=max_tokens, min_tokens=min_tokens,
                                logprobs=-1 if full_distribution else None)

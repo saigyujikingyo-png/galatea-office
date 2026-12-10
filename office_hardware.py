@@ -69,35 +69,43 @@ def stage(lock, directory, workers):
         list(pool.map(one, lock["files"].items()))
 
 
+def local_probe(argv):
+    try:
+        return subprocess.run(argv, capture_output=True, text=True, timeout=10)
+    except (FileNotFoundError, PermissionError, subprocess.TimeoutExpired):
+        return None
+
+
 def preflight(lock, path, profile):
-    gpu = subprocess.run(
+    gpu = local_probe(
         [
             "nvidia-smi",
             "--query-gpu=name,compute_cap,driver_version",
             "--format=csv,noheader",
-        ],
-        capture_output=True,
-        text=True,
-        timeout=10,
+        ]
     )
-    boards = gpu.stdout.strip().splitlines() if gpu.returncode == 0 else []
+    boards = (
+        gpu.stdout.strip().splitlines()
+        if gpu is not None and gpu.returncode == 0
+        else []
+    )
     target = (
-        (len(boards) == 2 and all("RTX PRO 4000" in b for b in boards))
+        (
+            len(boards) == 2
+            and all("RTX PRO 4000" in b and ", 12.0," in b for b in boards)
+        )
         if profile == "dual-rtx"
-        else (len(boards) == 1 and "GB10" in boards[0])
+        else (len(boards) == 1 and "GB10" in boards[0] and ", 12.1," in boards[0])
     )
     a = platform.machine()
-    revision = Q4["images"].get({"aarch64": "arm64", "x86_64": "amd64"}.get(a))
-    image = f"{Q4['container_repo']}@{revision}"
-    have = (
-        subprocess.run(
-            ["docker", "image", "inspect", image],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            timeout=10,
-        ).returncode
-        == 0
+    revision = lock["images"].get({"aarch64": "arm64", "x86_64": "amd64"}.get(a))
+    image = f"{lock['container_repo']}@{revision}" if revision else None
+    inspector = (
+        local_probe(["docker", "image", "inspect", "--format", "{{.Id}}", image])
+        if image
+        else None
     )
+    have = inspector is not None and inspector.returncode == 0
     missing = [f for f in lock["files"] if not (path / f).is_file()]
     if not missing:
         for f, m in lock["files"].items():
@@ -109,6 +117,8 @@ def preflight(lock, path, profile):
         topology_matches=target,
         image=image,
         image_present=have,
+        gpu_queried=gpu is not None and gpu.returncode == 0,
+        image_queried=inspector is not None,
         missing_files=len(missing),
         checkpoint_verified=not missing,
         forward="NOT_RUN",

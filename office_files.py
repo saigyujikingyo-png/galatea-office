@@ -356,7 +356,7 @@ class Files:
                 and query.casefold() in r["title"].casefold()
             ][:100]
 
-    def draft(self, actor, doc, stream, parent, source, nonce):
+    def draft(self, actor, doc, stream, parent, source, nonce, *, source_check=None):
         source = scalar(source)
         with self.cv:
             self.need(actor, doc, "edit")
@@ -364,6 +364,8 @@ class Files:
             digest, size = self.store.install(stream)
             with self.tx():
                 self.need(actor, doc, "edit")
+                if source_check is not None:
+                    source_check()
 
                 def save():
                     if (

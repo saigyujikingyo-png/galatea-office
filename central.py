@@ -140,6 +140,8 @@ class Central:
                 raise ValueError("Unsupported database version for this service")
             db.execute("PRAGMA application_id=0x47434F31")
             db.commit()
+            if existing and version==0 and hasattr(self,"_backup_legacy"):
+                self._backup_legacy(path)
             db.execute("PRAGMA foreign_keys=ON")
             db.executescript(SCHEMA)
             if hasattr(self, "_install_alpha"):

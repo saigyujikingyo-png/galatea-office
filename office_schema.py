@@ -37,12 +37,14 @@ def migrate(db, path, existing):
     if version not in (0, VERSION):
         raise ValueError("Unsupported Office schema")
     if version == 0:
-        if existing:
-            target = Path(path).with_suffix(".pre-alpha.sqlite")
-            if target.exists():
-                # Never overwrite an earlier recovery point.
-                from uuid import uuid4
-
-                target = target.with_name(target.name + "." + uuid4().hex)
-            snapshot(db, target)
         db.executescript("BEGIN IMMEDIATE;\n" + DDL + "\nCOMMIT;")
+
+
+def backup_legacy(db, path):
+    target = Path(path).with_suffix(".pre-alpha.sqlite")
+    if target.exists():
+        # Never overwrite an earlier recovery point.
+        from uuid import uuid4
+
+        target = target.with_name(target.name + "." + uuid4().hex)
+    snapshot(db, target)

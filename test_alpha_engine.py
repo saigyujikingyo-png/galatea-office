@@ -205,3 +205,23 @@ class SupervisorTests(unittest.TestCase):
             self.assertEqual(seen, [1, 2])
         finally:
             engine.close()
+
+
+class IpcAdmissionTests(unittest.TestCase):
+    def test_refused_submit_keeps_the_same_child_for_next_job(self):
+        from office_compute import InputRejected, ProcessEngine
+
+        worker = ProcessEngine("fixture", step_timeout=3)
+        pid = worker.p.pid
+        try:
+            with self.assertRaises(InputRejected):
+                worker.submit("invalid", {"output_budget": 0})
+            with self.assertRaises(ValueError):
+                worker.submit("oversize", {"question": "x" * 300000})
+            worker.submit("valid", {})
+            self.assertEqual(worker.step()[0].request_id, "valid")
+            self.assertTrue(worker.p.is_alive())
+            self.assertEqual(worker.p.pid, pid)
+        finally:
+            worker.close()
+        self.assertEqual(worker.p.exitcode, 0)

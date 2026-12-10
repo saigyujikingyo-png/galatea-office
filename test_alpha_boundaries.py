@@ -147,3 +147,29 @@ class BoundaryTests(Fixture):
         new = self.app.rotate_token("p0")
         self.assertRaises(Rejected, self.app.identity, self.tokens["p0"])
         self.assertEqual(self.app.identity(new), "p0")
+
+    def test_workspace_to_draft_fences_target_and_staging(self):
+        a = self.app
+        v = self.publish()
+        other = a.create("p0", "one", "Other", "other")["doc"]
+        t = a.watch("p0", self.d, "report", "latest", None, [], 120, 12, "watch")[
+            "task"
+        ]
+        self.wait(t)
+        i = a.workspace_put("p0", "Derived", b"scratch", 120, "one", t)["item"]
+        self.assertRaises(Rejected, a.workspace_draft, "p0", i, other, None, "cross")
+        install = a.store.install
+
+        def staged(stream):
+            result = install(stream)
+            a.workspace_clear("p0", i, "clear")
+            return result
+
+        with patch.object(a.store, "install", staged):
+            self.assertRaises(Rejected, a.workspace_draft, "p0", i, self.d, v, "same")
+        self.assertEqual(
+            a.one("SELECT count(*) FROM versions WHERE source=?", ("workspace:" + i,))[
+                0
+            ],
+            0,
+        )

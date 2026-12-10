@@ -130,9 +130,13 @@ def dispatch(a, actor, op, p, sink):
     if op == "health":
         return {
             "backend": a.engine.name,
-            "compute": a.engine.health()
-            if hasattr(a.engine, "health")
-            else {"status": "disabled" if a.engine.name == "off" else "ready"},
+            "compute": {
+                "status": a.engine.health()["status"]
+                if hasattr(a.engine, "health")
+                else "disabled"
+                if a.engine.name == "off"
+                else "ready"
+            },
         }
     if op == "draft":
         return a.draft(
@@ -146,14 +150,7 @@ def dispatch(a, actor, op, p, sink):
     if op == "space.put":
         return a.workspace_put(actor, **dict(p, body=b64(p["body"])))
     if op == "space.draft":
-        return a.draft(
-            actor,
-            p["doc"],
-            io.BytesIO(a.workspace_get(actor, p["item"])),
-            p["parent"],
-            "workspace:" + p["item"],
-            p["nonce"],
-        )
+        return a.workspace_draft(actor, **p)
     if op == "restore":
         return a.publish(actor, **p, restore=True)
     if op in ("read", "download"):

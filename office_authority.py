@@ -6,7 +6,7 @@ import time
 from central import Central, Obsolete, RevisionSignal, encode, ident, integer
 from inference import Extractive
 from office_files import Files, fail, finite, scalar, sha
-from office_schema import migrate
+from office_schema import migrate, backup_legacy
 from office_storage import Objects, private_dir
 from office_tools import Tools
 
@@ -38,6 +38,9 @@ class Office(Files, Tools, Central):
         self.store = Objects(root, fault)
         self.last_actor = ""
         super().__init__(ledger, engine or Extractive(), workers)
+
+    def _backup_legacy(self, path):
+        backup_legacy(self.db, path)
 
     def _install_alpha(self, path, existing):
         migrate(self.db, path, existing)

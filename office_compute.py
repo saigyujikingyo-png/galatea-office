@@ -88,6 +88,10 @@ class FairQueue:
         self.last = {k: v for k, v in self.last.items() if k in live}
 
 
+class InputRejected(ValueError):
+    """A request was refused before it entered the engine."""
+
+
 def dump(obj):
     b = json.dumps(
         obj, separators=(",", ":"), ensure_ascii=False, allow_nan=False
@@ -118,7 +122,18 @@ def _child(conn, profile, path, options):
                 return
             if op == "submit":
                 uid, run = args
-                engine.submit(uid, run)
+                try:
+                    engine.submit(uid, run)
+                except InputRejected:
+                    conn.send_bytes(
+                        dump(
+                            [
+                                "refused",
+                                "Input exceeded its declared budget or token boundary",
+                            ]
+                        )
+                    )
+                    continue
                 result = None
             elif op == "abort":
                 engine.abort(*args)
@@ -185,6 +200,8 @@ class ProcessEngine:
         if not self.conn.poll(timeout):
             raise TimeoutError("Engine process timed out")
         ok, val = json.loads(self.conn.recv_bytes(MAX_IPC))
+        if ok == "refused":
+            raise InputRejected(str(val)[:90])
         if not ok:
             raise RuntimeError("Compute stopped: " + str(val)[:60])
         return val
@@ -192,9 +209,12 @@ class ProcessEngine:
     def call(self, op, args):
         if self.dead:
             raise RuntimeError("Worker unavailable")
+        frame = dump([op, args])
         try:
-            self.conn.send_bytes(dump([op, args]))
+            self.conn.send_bytes(frame)
             return self._read(self.timeout)
+        except InputRejected:
+            raise
         except BaseException:
             self.kill()
             raise
@@ -234,6 +254,7 @@ class ProcessEngine:
         try:
             if not self.dead:
                 self.call("close", [])
+                self.p.join(2)
         finally:
             self.kill()
 
@@ -246,6 +267,8 @@ class _FixtureEngine:
             time.sleep(60)
 
     def submit(self, uid, run):
+        if run.get("output_budget") == 0:
+            raise InputRejected("Invalid reserved output")
         self.jobs[uid] = run
 
     def abort(self, uid):

@@ -48,7 +48,10 @@ def regular(path):
 
 def filehash(path):
     with regular(path) as f:
-        return hashlib.file_digest(f, "sha256").hexdigest()
+        h = hashlib.sha256()
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+        return h.hexdigest()
 
 
 class Objects:

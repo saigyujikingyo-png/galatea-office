@@ -122,6 +122,34 @@ class Tools:
                 fail()
             return bytes(r[0])
 
+    def workspace_draft(self, actor, item, doc, parent, nonce):
+        import io
+
+        def validate():
+            row = self.one(
+                "SELECT * FROM workspaces WHERE id=? AND owner=? AND expires>?",
+                (item, actor, self.now()),
+            )
+            if row is None or not self._workspace_visible(actor, row):
+                fail()
+            if row["task"] is not None:
+                work, _ = self._work_info(row["task"])
+                if work["doc"] != doc:
+                    fail(403, "Derived material belongs to its source document")
+            return bytes(row["bytes"])
+
+        with self.cv:
+            body = validate()
+        return self.draft(
+            actor,
+            doc,
+            io.BytesIO(body),
+            parent,
+            "workspace:" + item,
+            nonce,
+            source_check=validate,
+        )
+
     def workspace_clear(self, actor, item, nonce):
         with self.tx():
 

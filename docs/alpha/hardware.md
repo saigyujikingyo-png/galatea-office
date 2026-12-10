@@ -23,9 +23,15 @@ The business deployment is **two RTX PRO 4000 Blackwell boards and Qwen4-35B-A3B
 ```sh
 python3 -B office_hardware.py stage --directory "$QWEN4"
 python3 -B office_hardware.py preflight --directory "$QWEN4" --profile dual-rtx
-# On a separately booked GB10, use --profile spark.
+# On the allocated single GB10:
+python3 -B office_hardware.py preflight --directory "$QWEN4" --profile spark
+Q4_IMAGE=$(python3 -c 'import json;l=json.load(open("hardware/qwen4-nvfp4.lock.json"));print(l["container_repo"]+"@"+l["images"]["arm64"])')
+docker pull --platform linux/arm64 "$Q4_IMAGE"
+bash tools/alpha_spark.sh "$QWEN4" "$NEW_SPARK_RESULT_DIR"
 ```
 
 [The published checkpoint](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4/tree/b5e5f103d0413640b83981af5b9cb932fd0e6d53) and [the SGLang recipe](https://docs.sglang.io/cookbook/autoregressive/Qwen/Qwen4-35B-A3B) are the starting point. Preflight merely reads local software, hardware and the staged files. It never starts a model. The authorized Spark smoke uses a single GB10, TP=1, short synthetic inputs, no MTP and the ARM image digest. The enterprise TP=2 profile needs actual PCIe/P2P/NCCL topology, host offload, peak memory, concurrency and numerical measurements. A shared memory budget is insufficient evidence for two discrete cards.
+
+For text-only protocol checks on CPU, install Transformers 4.57.6, tokenizers 0.22.1, tiktoken 0.12.0 and blobfile 3.0.0 in a dedicated environment. Run `HF_HUB_OFFLINE=1 python qa_qwen4_tokenizer.py --directory "$QWEN4" --out "$NEW_JSON"`. The test executes the checkpoint's two verified tokenizer modules and the conventional JSON/Jinja tokenizer on the same synthetic messages. It does not import the multimodal processor or touch a GPU. On 4.57 the general auto-loader also checks the unused grammar dependency, and the compatibility directory declares the newer TokenizersBackend name. The CPU fixture calls the vendor class and the explicit JSON fast-tokenizer class directly. The first role-count fixture failed because the published non-thinking preset prepends a system message. The final fixture explicitly verifies the ordered roles and retained all token IDs from that original run.
 
 Do not carry the single-card vLLM native page manager into QSA/GDN or speculative mode. Approved tests use no real company data, external transactions or telemetry. Remote tokenizer code, if required by a backend, must come from the immutable reviewed checkpoint in an offline container. Keep each hardware result with its actual platform and model.

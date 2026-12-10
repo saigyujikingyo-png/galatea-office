@@ -80,6 +80,19 @@ def check(root):
         )
     tok = read("tokenizer.json")
     assert len(tok["rows"]) == 15 and tok["result"] == "PASS"
+    q4 = read("qwen4-tokenizer.json")
+    assert q4["status"] == "PASS" and q4["model_forward_count"] == 0
+    assert len(q4["rows"]) == 6 and {(r["case"], r["literal"]) for r in q4["rows"]} == {
+        (i, literal) for i in range(3) for literal in (False, True)
+    }
+    assert all(
+        r["role_envelope"]
+        and r["no_control_in_data"]
+        and r["same"]
+        and r["native_sha256"] == r["compat_sha256"]
+        and r["native_tokens"] == r["compat_tokens"]
+        for r in q4["rows"]
+    )
     rec = read("recovery.json")
     assert rec["stale_restore_fenced"] and rec["revoked_read_denied"]
     return {
@@ -89,6 +102,7 @@ def check(root):
         "unrelated_reruns": 0,
         "browser_steps": len(browser["steps"]),
         "tokenizer_rows": len(tok["rows"]),
+        "qwen4_tokenizer_rows": len(q4["rows"]),
         "recovery": rec["result"],
     }
 

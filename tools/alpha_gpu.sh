@@ -17,7 +17,7 @@ run() {
   mkdir -p -m 700 "$out/cache"
   set +e
   timeout --kill-after=40s 30m docker run --rm --gpus device=0 --network none --shm-size=2g --cpus=6 \
-    --user "$(id -u):$(id -g)" -e HOME=/tmp -e HF_HUB_OFFLINE=1 -e VLLM_NO_USAGE_STATS=1 -e DO_NOT_TRACK=1 \
+    --user "$(id -u):$(id -g)" -e USER=office -e LOGNAME=office -e HOME=/tmp -e TORCHINDUCTOR_CACHE_DIR=/cache/inductor -e HF_HUB_OFFLINE=1 -e VLLM_NO_USAGE_STATS=1 -e DO_NOT_TRACK=1 \
     -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONPATH=/work -e XDG_CACHE_HOME=/cache -e CUDA_CACHE_PATH=/cache/cuda \
     -v "$model:/model:ro" -v "$src:/work:ro" -v "$out:/evidence" -v "$out/cache:/cache" \
     -w /work --entrypoint python3 "$image" -B "$@" > "$out/$suite.log" 2>&1

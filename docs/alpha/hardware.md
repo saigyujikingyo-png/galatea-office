@@ -14,6 +14,8 @@ bash tools/alpha_gpu.sh "$MODEL" "$NEW_RESULT_DIR"
 
 The script uses one RTX PRO 4000, a locked read-only checkpoint and source tree, six CPU cores, private IPC and no external container network. It records the board, separate exit status per suite, first-position arrays, native page counts, comparative latency and per-request private results. The HTTP regression runs the server and clients on loopback inside the same container. The private profile has APC and physical leases disabled and exercises 1/2/4/8 submitted jobs through a single supervised child. Its exact-date gate, observed first text and completed response are distinct from per-kernel measurements.
 
+The first independent non-root container stopped during PyTorch import because the image did not register the caller's numeric UID in its account database. Setting a synthetic process username and a writable compiler cache preserved the UID and the offline network boundary. The corrected import observed PyTorch 2.10.0+cu129, vLLM 0.18.0, FlashInfer 0.6.6 and compute capability 12.0. That import alone executed no model forward.
+
 If a locked dependency is missing, preserve the original failure before changing the runner. A source-only or tokenizer-only result is not a model forward. Do not substitute a different wheel or checkpoint under the original result.
 
 ## Selected enterprise target

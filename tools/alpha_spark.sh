@@ -17,7 +17,7 @@ test "$(grep -c 'GB10.*12.1' "$out/board.csv")" = 1
 printf '%s\n' "$image" > "$out/image.txt"
 set +e
 docker run --rm --network none --gpus device=0 --shm-size=2g --cpus=6 \
-  --user "$(id -u):$(id -g)" -e HOME=/cache/home -e HF_HUB_OFFLINE=1 -e HF_HUB_DISABLE_TELEMETRY=1 \
+  --user "$(id -u):$(id -g)" -e USER=office -e LOGNAME=office -e HOME=/cache/home -e TORCHINDUCTOR_CACHE_DIR=/cache/inductor -e HF_HUB_OFFLINE=1 -e HF_HUB_DISABLE_TELEMETRY=1 \
   -e DO_NOT_TRACK=1 -e XDG_CACHE_HOME=/cache -e PYTHONDONTWRITEBYTECODE=1 -e TOKENIZERS_PARALLELISM=false \
   -v "$src:/work:ro" -v "$model:/model:ro" -v "$out:/evidence" -v "$out/cache:/cache" \
   -w /work --entrypoint python3 "$image" -B qa_spark_qwen4.py --model /model --out /evidence/run > "$out/launcher.log" 2>&1

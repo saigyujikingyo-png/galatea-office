@@ -5,11 +5,13 @@ import os
 import queue
 import threading
 import uuid
+import time
+from office_compute import FairQueue, namespace
 from concurrent.futures import Future
 from dataclasses import dataclass
 
 from central import Obsolete
-from inference import messages
+from inference import data_json, messages
 from office_kv import Branch
 
 
@@ -17,11 +19,12 @@ def render(run, tokenizer):
     chat = messages(run)
     body = chat[1]["content"]
     team = [f for f in run["facts"] if f["audience"] == "team"]
-    public = json.dumps({"case": run["subject"], "team_facts": team},
-                        ensure_ascii=False, separators=(",", ":"))[:-1] + ","
+    public = data_json({"case": run["subject"], "team_facts": team})[:-1] + ","
     if not body.startswith(public):
         raise ValueError("Office template and scope boundary disagree")
     text = tokenizer.apply_chat_template(chat, tokenize=False, add_generation_prompt=True, enable_thinking=False)
+    if set(tokenizer.encode(body, add_special_tokens=False)) & set(getattr(tokenizer, "all_special_ids", ())):
+        raise ValueError("Untrusted content contains a special token")
     pos = text.index(body)
     tokens = tokenizer.encode(text, add_special_tokens=False)
     prefix = tokenizer.encode(text[:pos] + public, add_special_tokens=False)
@@ -35,7 +38,10 @@ def render(run, tokenizer):
 
 class NativeQwen:
     def __init__(self, model_path, *, gpu_util=.5, context=2048, blocks=None,
-                 distribution_probe=False, native_snapshots=True):
+                 distribution_probe=False, native_snapshots=True, private=False, output_budget=192):
+        if not 128 <= context <= 32768 or not 1 <= output_budget < context or private and native_snapshots:
+            raise ValueError("Invalid native profile")
+        self.context,self.output_budget,self.private=context,output_budget,private
         os.environ["VLLM_ENABLE_V1_MULTIPROCESSING"] = "0"
         from importlib.metadata import version
         if version("vllm").split("+")[0] != "0.18.0":
@@ -49,7 +55,7 @@ class NativeQwen:
         args = EngineArgs(model=str(model_path), tensor_parallel_size=1, distributed_executor_backend="uni",
                           dtype="bfloat16", max_model_len=context, max_num_seqs=4, block_size=16,
                           max_num_batched_tokens=context, num_gpu_blocks_override=blocks,
-                          gpu_memory_utilization=gpu_util, enforce_eager=True, enable_prefix_caching=True,
+                          gpu_memory_utilization=gpu_util, enforce_eager=True, enable_prefix_caching=not private,
                           async_scheduling=False, scheduler_cls="office_scheduler.OfficeScheduler" if native_snapshots else None,
                           seed=17, disable_log_stats=True, max_logprobs=-1 if distribution_probe else 20)
         self.engine = LLMEngine.from_engine_args(args, enable_multiprocessing=False)
@@ -58,12 +64,18 @@ class NativeQwen:
         self.tokenizer = self.engine.get_tokenizer()
         self.room = uuid.uuid4().hex
 
-    def submit(self, external, run, *, max_tokens=192, managed=True, min_tokens=0, full_distribution=False):
+    def submit(self, external, run, *, max_tokens=None, managed=True, min_tokens=0, full_distribution=False):
         tokens, public = render(run, self.tokenizer)
+        max_tokens = max_tokens if max_tokens is not None else run.get("output_budget", self.output_budget)
+        if type(max_tokens) is not int or not 1 <= max_tokens <= self.context or len(tokens)+max_tokens > self.context:
+            raise ValueError("Mandatory prompt and reserved output exceed context")
         salt = hashlib.sha256(json.dumps([self.room, run["subject"]]).encode()).hexdigest()
         params = self.sampling(temperature=0, max_tokens=max_tokens, min_tokens=min_tokens,
                                logprobs=-1 if full_distribution else None)
-        internal = self.engine.add_request(external, {"prompt_token_ids": tokens, "cache_salt": salt}, params)
+        prompt = {"prompt_token_ids": tokens}
+        if not self.private:
+            prompt["cache_salt"] = salt
+        internal = self.engine.add_request(external, prompt, params)
         try:
             if managed and self.native_snapshots:
                 self.scheduler.bind(internal, Branch(self.room, run["subject"], run["owner"], str(run["id"]), public))
@@ -108,103 +120,112 @@ class ResidentOffice:
     name = "office-resident-qwen3-8b-nvfp4-v1"
     uses_commit_signal = True
 
-    def __init__(self, load, on_first_text=None, on_abort=None):
-        self.load = load
-        self.on_first_text = on_first_text
-        self.on_abort = on_abort
-        self.incoming = queue.Queue()
-        self.ready = Future()
-        self.lock = threading.Lock()
-        self.closed = False
-        self.thread = threading.Thread(target=self._own, name="office-model-owner")
+    def __init__(self, load, on_first_text=None, on_abort=None, *, capacity=(32,16,4), active_limit=4,
+                 request_timeout=60, wait_ready=True):
+        if not 1<=active_limit<=16 or not 0<request_timeout<=3600:
+            raise ValueError("Invalid compute limits")
+        self.load,self.on_first_text,self.on_abort=load,on_first_text,on_abort
+        self.q=FairQueue(*capacity)
+        self.ready=Future()
+        self.cv=threading.Condition()
+        self.closed=False
+        self.active_limit,self.timeout=active_limit,request_timeout
+        self.callback_errors=self.overload=0
+        self.thread=threading.Thread(target=self._own,name="office-compute-owner",daemon=True)
         self.thread.start()
-        self.ready.result()
+        if wait_ready:self.ready.result(timeout=180)
 
-    def generate(self, run, current):
-        job = Pending(uuid.uuid4().hex, run, current, Future())
-        with self.lock:
-            if self.closed:
-                raise RuntimeError("Resident model has closed")
-            self.incoming.put(job)
-        return job.future.result()
+    def health(self):
+        with self.cv:
+            return dict(status="unavailable" if self.closed else "ready" if self.ready.done() else "starting",
+                        waiting=len(self.q.waiting),active=len(self.q.active),overload=self.overload,
+                        callback_errors=self.callback_errors)
+
+    def generate(self,run,current):
+        job=Pending(uuid.uuid4().hex,run,current,Future())
+        job.deadline=time.monotonic()+self.timeout
+        with self.cv:
+            if self.closed:raise RuntimeError("Resident backend unavailable")
+            try:self.q.add(job)
+            except queue.Full:
+                self.overload+=1
+                raise
+            self.cv.notify()
+        try:return job.future.result(timeout=self.timeout)
+        except TimeoutError:
+            job.future.cancel()
+            raise
 
     def close(self):
-        with self.lock:
-            if not self.closed:
-                self.closed = True
-                self.incoming.put(None)
-        self.thread.join()
+        with self.cv:
+            self.closed=True;self.cv.notify_all()
+        self.thread.join(20)
+        if self.thread.is_alive():raise TimeoutError("Backend did not stop within its bound")
 
-    def _admit(self, engine, jobs, job):
-        try:
-            if not job.current():
-                raise Obsolete("Source changed before admission")
-            engine.submit(job.uid, job.run)
-        except Exception as exc:
-            job.future.set_exception(exc)
-            return
-        jobs[job.uid] = job
+    def _callback(self,fn,*args):
+        if fn:
+            try:fn(*args)
+            except Exception:self.callback_errors+=1
+
+    @staticmethod
+    def _live(job):
+        return not job.future.cancelled() and time.monotonic()<job.deadline and job.current()
+
+    def _complete(self,job,result=None,error=None):
+        with self.cv:
+            self.q.done(job.uid)
+            if not job.future.done():
+                if error:job.future.set_exception(error)
+                else:job.future.set_result(result)
 
     def _own(self):
-        engine, jobs = None, {}
-        failure = RuntimeError("Resident model closed")
+        engine=None
+        failure=RuntimeError("Resident backend closed")
         try:
-            engine = self.load()
+            engine=self.load()
             self.ready.set_result(True)
             while True:
-                while True:
+                with self.cv:
+                    self.cv.wait_for(lambda:self.closed or self.q.waiting or self.q.active)
+                    if self.closed:return
+                    batch=[]
+                    while self.q.waiting and len(self.q.active)<self.active_limit:
+                        batch.append(self.q.pop())
+                for job in batch:
                     try:
-                        job = self.incoming.get(block=not jobs)
-                    except queue.Empty:
-                        break
-                    if job is None:
-                        return
-                    self._admit(engine, jobs, job)
-                # An event during a forward takes effect on its return. No stale
-                # decode is scheduled again after this check, and SQLite retests delivery.
-                for uid, job in list(jobs.items()):
-                    if not job.current():
-                        signal = job.run.get("_revoked")
-                        if signal is not None and signal.reason == "revision":
-                            engine.revise(uid)
-                        else:
-                            engine.abort(uid)
-                        if self.on_abort:
-                            self.on_abort(job.run)
-                        del jobs[uid]
-                        job.future.set_exception(Obsolete("Source changed at engine boundary"))
-                if not jobs:
-                    continue
+                        if not self._live(job):raise Obsolete("Obsolete at admission")
+                        engine.submit(job.uid,job.run)
+                    except Exception as e:self._complete(job,error=e)
+                with self.cv:active=list(self.q.active.values())
+                for job in active:
+                    if not self._live(job):
+                        signal=job.run.get("_revoked")
+                        if signal and signal.reason=="revision":engine.revise(job.uid)
+                        else:engine.abort(job.uid)
+                        self._callback(self.on_abort,job.run)
+                        self._complete(job,error=Obsolete("Stopped at step boundary"))
+                with self.cv:
+                    if not self.q.active:continue
+                # Checking live reserves at most this one forward. The commit fence checks again.
                 for out in engine.step():
-                    job = jobs.get(out.request_id)
-                    if job is None:
-                        continue
-                    choice = out.outputs[0]
-                    if choice.text and not job.started and job.current():
-                        job.started = True
-                        if self.on_first_text:
-                            self.on_first_text(job.run, choice.text)
+                    with self.cv:job=self.q.active.get(out.request_id)
+                    if not job:continue
+                    choice=out.outputs[0]
+                    if choice.text and not job.started and self._live(job):
+                        job.started=True
+                        self._callback(self.on_first_text,job.run,choice.text)
                     if out.finished:
-                        if not job.current():
-                            job.future.set_exception(Obsolete("Source changed before delivery"))
-                        elif choice.finish_reason != "stop" or not choice.text.strip():
-                            job.future.set_exception(ValueError("No complete answer from the resident model"))
-                        else:
-                            job.future.set_result(choice.text)
-                        del jobs[job.uid]
+                        if not self._live(job):self._complete(job,error=Obsolete("Stopped at delivery"))
+                        elif choice.finish_reason!="stop" or not choice.text.strip():
+                            self._complete(job,error=ValueError("Incomplete model result"))
+                        else:self._complete(job,result=choice.text)
         except BaseException as exc:
-            failure = exc
-            if not self.ready.done():
-                self.ready.set_exception(exc)
+            failure=exc
+            if not self.ready.done():self.ready.set_exception(exc)
         finally:
-            with self.lock:
-                self.closed = True
-                while not self.incoming.empty():
-                    item = self.incoming.get_nowait()
-                    if item is not None:
-                        item.future.set_exception(failure)
-            for job in jobs.values():
-                if not job.future.done():
-                    job.future.set_exception(failure)
-            if engine is not None:
-                engine.close()
+            with self.cv:
+                self.closed=True
+                for job in list(self.q.active.values())+list(self.q.waiting):
+                    self._complete(job,error=failure)
+                self.q.waiting.clear()
+            if engine is not None:engine.close()

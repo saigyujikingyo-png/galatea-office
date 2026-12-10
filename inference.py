@@ -13,6 +13,11 @@ SYSTEM = ("You are the same central office assistant in both employee windows. A
           "external action. A separate runtime watches for relevant changes.")
 
 
+def data_json(view):
+    # Encode delimiters inside the JSON message, without changing decoded facts.
+    return json.dumps(view, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c").replace(">", "\\u003e")
+
+
 def messages(run):
     shared = [fact for fact in run["facts"] if fact["audience"] == "team"]
     personal = [fact for fact in run["facts"] if fact["audience"] != "team"]
@@ -20,7 +25,7 @@ def messages(run):
     view = {"case": run["subject"], "team_facts": shared, "desk": run["owner"],
             "private_facts": personal, "requested_topics": run["topics"], "question": run["question"]}
     return [{"role": "system", "content": SYSTEM},
-            {"role": "user", "content": json.dumps(view, ensure_ascii=False, separators=(",", ":"))}]
+            {"role": "user", "content": data_json(view)}]
 
 
 class Extractive:
@@ -102,7 +107,9 @@ class LocalChat:
                             raise ValueError("model response is too long")
                         if part:
                             if not pieces and self.on_first_text:
-                                self.on_first_text(run, part)
+                                if current():
+                                    try: self.on_first_text(run, part)
+                                    except Exception: pass
                             pieces.append(part)
                     if choice.get("finish_reason") is not None:
                         finish = choice["finish_reason"]

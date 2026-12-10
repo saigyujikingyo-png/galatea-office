@@ -127,6 +127,8 @@ def simultaneous(q, mode):
         shared = 0
         if len(first) == 2:
             shared = prefix_length(first[0]["physical_blocks"], first[1]["physical_blocks"])
+        if len(first) != 2 or len({row["uid"] for row in first}) != 2 or shared < 1:
+            raise RuntimeError("Missing simultaneous pair or common first-wave physical page")
         return dict(mode=mode, first_forward_uids=len(first),
                     prefill_rows=sum(row["prompt_rows"] for _,row in events),
                     first_wave_shared_physical_pages=shared, answers=answers)

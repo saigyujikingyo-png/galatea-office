@@ -31,6 +31,8 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def _dispatch(self):
+        from office_security import local_origin
+        local_origin(self)
         desk, central = self.server.desk, self.server.central
         url = urlsplit(self.path)
         if self.command == "POST" and url.path == "/v1/command":
@@ -148,8 +150,9 @@ def main():
         if args.qwen_no_thinking and not args.model:
             root.error("--qwen-no-thinking requires a served Qwen model")
         if args.resident_model:
-            from office_resident import NativeQwen, ResidentOffice
-            engine = ResidentOffice(lambda: NativeQwen(args.resident_model))
+            from office_resident import ResidentOffice
+            from office_compute import ProcessEngine
+            engine = ResidentOffice(lambda: ProcessEngine("native", str(args.resident_model), startup=150), wait_ready=False)
         elif args.model:
             engine = LocalChat(args.base_url, args.model, qwen_no_thinking=args.qwen_no_thinking)
         else:
